@@ -30,6 +30,7 @@ app.innerHTML = `
         <span>SPACE / SHIFT</span> up / down
         <span>DRAG</span> look around
         <span>[ / ]</span> time speed
+        <span>P</span> pause
       </div>
     </section>
     <footer>
@@ -45,17 +46,29 @@ const timeLabel = document.querySelector<HTMLSpanElement>("#simulation-time")!;
 const timeSpeedLabel = document.querySelector<HTMLSpanElement>("#time-speed")!;
 const particleCountLabel = document.querySelector<HTMLSpanElement>("#particle-count")!;
 const simulation = new Simulation();
-const timeScales = [0, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16];
-let timeScaleIndex = 4;
+let timeScale = 1;
+let paused = false;
 
 function updateTimeScale(): void {
-  const scale = timeScales[timeScaleIndex];
-  timeSpeedLabel.textContent = scale === 0 ? "Paused" : `${scale}×`;
-  timeSpeedLabel.setAttribute("aria-label", scale === 0 ? "Simulation paused" : `Simulation speed ${scale} times`);
+  timeSpeedLabel.textContent = paused ? "Paused" : `${timeScale.toExponential(1)}×`;
+  timeSpeedLabel.setAttribute("aria-label", paused ? "Simulation paused" : `Simulation speed ${timeScale} times`);
 }
 
 function changeTimeScale(direction: -1 | 1): void {
-  timeScaleIndex = Math.max(0, Math.min(timeScales.length - 1, timeScaleIndex + direction));
+  if (direction < 0) {
+    timeScale /= 2;
+  } else if (Number.isFinite(timeScale * 2)) {
+    timeScale *= 2;
+  } else {
+    // Largest finite JavaScript number; beyond this, numeric time scaling overflows.
+    timeScale = Number.MAX_VALUE;
+  }
+  paused = false;
+  updateTimeScale();
+}
+
+function togglePause(): void {
+  paused = !paused;
   updateTimeScale();
 }
 
@@ -121,6 +134,10 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "BracketRight") {
     event.preventDefault();
     changeTimeScale(1);
+    return;
+  }
+  if (event.code === "KeyP") {
+    togglePause();
     return;
   }
 
@@ -194,7 +211,7 @@ function frame(time: number): void {
   const deltaTime = previousTime === 0 ? 0 : Math.min((time - previousTime) / 1000, 0.05);
   previousTime = time;
 
-  simulation.update(deltaTime, timeScales[timeScaleIndex]);
+  simulation.update(deltaTime, paused ? 0 : timeScale);
 
   camera.getWorldDirection(forward);
   right.crossVectors(forward, worldUp).normalize();
