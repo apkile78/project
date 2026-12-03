@@ -55,32 +55,32 @@ h1 {
 
 .world-panel {
   position: relative;
-  height: min(68vh, 620px);
-  min-height: 320px;
+  height: min(72vh, 680px);
+  min-height: 360px;
   margin-top: 28px;
   overflow: hidden;
   border: 1px solid #263448;
   border-radius: 12px;
-  background-color: #0d1521;
-  background-image: radial-gradient(#26364b 1px, transparent 1px);
-  background-size: 24px 24px;
+  background: #0b1220;
 }
 
-canvas {
+#world, #world canvas {
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: manipulation;
 }
+
+#world canvas { touch-action: none; }
 
 .hint {
   position: absolute;
   bottom: 12px;
   left: 16px;
   margin: 0;
-  color: #71839b;
+  color: #8da0b8;
   font-size: 12px;
   pointer-events: none;
+  text-shadow: 0 1px 4px #090d14;
 }
 
 footer {
