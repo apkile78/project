@@ -17,7 +17,7 @@ export type ParticleSnapshot = Readonly<{
   id: number;
   charge: -1 | 1;
   mass: number;
-  position: Readonly<Vector3>;
+  position: WorldPosition;
   velocity: Readonly<Vector3>;
 }>;
 
@@ -36,12 +36,12 @@ export class Simulation {
   private readonly maxStep = 1 / 240;
   private nextParticleId = 1;
 
-  addParticle(charge: -1 | 1, position: Vector3): Particle {
+  addParticle(charge: -1 | 1, position: WorldPosition | Vector3): Particle {
     const particle: Particle = {
       id: this.nextParticleId++,
       charge,
       mass: 1,
-      position: { ...position },
+      position: "x" in position && typeof position.x === "object"\n        ? { x: { ...position.x }, y: { ...position.y }, z: { ...position.z } }\n        : worldPosition(position.x as number, position.y as number, position.z as number),
       velocity: { x: 0, y: 0, z: 0 },
     };
     this.particles.push(particle);
@@ -58,7 +58,7 @@ export class Simulation {
       id: particle.id,
       charge: particle.charge,
       mass: particle.mass,
-      position: { ...particle.position },
+      position: { x: { ...particle.position.x }, y: { ...particle.position.y }, z: { ...particle.position.z } },
       velocity: { ...particle.velocity },
     }));
   }
