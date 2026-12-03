@@ -100,3 +100,63 @@ test("isolated pair conserves total momentum and keeps softened-model energy bou
     `relative energy drift was ${maximumRelativeEnergyDrift}`);
   assert.ok(Math.abs(simulation.elapsedTime - 10) < 1e-10);
 });
+
+function endpointError(simulation, reference) {
+  const particle = simulation.particles[0];
+  const referenceParticle = reference.particles[0];
+  const positionError = worldDifference(referenceParticle.position, particle.position);
+  const velocityError = {
+    x: particle.velocity.x - referenceParticle.velocity.x,
+    y: particle.velocity.y - referenceParticle.velocity.y,
+    z: particle.velocity.z - referenceParticle.velocity.z,
+  };
+
+  return Math.hypot(
+    positionError.x, positionError.y, positionError.z,
+    velocityError.x, velocityError.y, velocityError.z,
+  );
+}
+
+function runRepellingPair(maxIntegrationStep) {
+  const simulation = new Simulation({ maxIntegrationStep });
+  simulation.addParticle(1, { x: -2, y: 0, z: 0 });
+  simulation.addParticle(1, { x: 2, y: 0, z: 0 });
+
+  // Binary-exact frame intervals keep all tested step sizes evenly divisible.
+  for (let i = 0; i < 64; i++) simulation.update(1 / 64);
+  return simulation;
+}
+
+test("velocity-Verlet trajectories converge as the integration step is reduced", () => {
+  const coarse = runRepellingPair(1 / 128);
+  const medium = runRepellingPair(1 / 256);
+  const fine = runRepellingPair(1 / 512);
+  const reference = runRepellingPair(1 / 2048);
+
+  const coarseError = endpointError(coarse, reference);
+  const mediumError = endpointError(medium, reference);
+  const fineError = endpointError(fine, reference);
+
+  assert.ok(coarseError > mediumError, "halving the step should reduce endpoint error");
+  assert.ok(mediumError > fineError, "halving the step again should further reduce endpoint error");
+
+  const firstRatio = coarseError / mediumError;
+  const secondRatio = mediumError / fineError;
+  assert.ok(firstRatio > 3.5 && firstRatio < 4.7,
+    `first error ratio was ${firstRatio}`);
+  assert.ok(secondRatio > 3.5 && secondRatio < 4.7,
+    `second error ratio was ${secondRatio}`);
+
+  for (const simulation of [coarse, medium, fine, reference]) {
+    assert.ok(Math.abs(simulation.elapsedTime - 1) < 1e-12);
+  }
+});
+
+test("integration step configuration rejects non-positive and non-finite values", () => {
+  for (const maxIntegrationStep of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(
+      () => new Simulation({ maxIntegrationStep }),
+      RangeError,
+    );
+  }
+});
