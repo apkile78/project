@@ -119,8 +119,6 @@ export class Simulation {
 
   private accelerations(): Vector3[] {
     const result = this.particles.map(() => ({ x: 0, y: 0, z: 0 }));
-    const softenedSquared = this.softeningLength * this.softeningLength;
-
     for (let i = 0; i < this.particles.length; i++) {
       const a = this.particles[i];
 
@@ -133,9 +131,14 @@ export class Simulation {
         // Beyond Number's useful range this force model cannot resolve a
         // meaningful displacement. Skip the negligible interaction safely.
         if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz)) continue;
-        const distanceSquared = dx * dx + dy * dy + dz * dz + softenedSquared;
-        if (!Number.isFinite(distanceSquared)) continue;
-        const inverseDistanceCubed = 1 / (distanceSquared * Math.sqrt(distanceSquared));
+        // Math.hypot scales its inputs internally, avoiding the overflow that
+        // dx*dx + dy*dy + dz*dz causes for large but representable separations.
+        const softenedDistance = Math.hypot(dx, dy, dz, this.softeningLength);
+        if (!Number.isFinite(softenedDistance) || softenedDistance === 0) continue;
+        // Divide sequentially rather than forming r^3, which can overflow.
+        // Underflow to zero at truly negligible force magnitudes is acceptable.
+        const inverseDistanceCubed =
+          (1 / softenedDistance / softenedDistance) / softenedDistance;
 
         const electricScale = this.electricCoupling * a.charge * b.charge * inverseDistanceCubed;
         const gravityScale = -this.gravityCoupling * a.mass * b.mass * inverseDistanceCubed;
