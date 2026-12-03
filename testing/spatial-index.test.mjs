@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { addWorldVector, worldPosition } from "../src/world-coordinate.ts";
 import { SparseSpatialIndex } from "../src/spatial-index.ts";
 
-import { SparseSpatialIndex } from "../src/spatial-index.ts";
-
 test("sparse spatial index finds exact local neighbors without world bounds", () => {
   const origin = worldPosition(1e20, -1e20, 1e20);
   const near = { id: "near", position: addWorldVector(origin, { x: 0.75, y: 0, z: 0 }) };
