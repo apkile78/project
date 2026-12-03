@@ -18,7 +18,7 @@ export class RealityRenderer {
   };
   private readonly particleMeshes = new Map<number, THREE.Mesh>();
   private readonly keys = new Set<string>();
-  private readonly physicalCameraPosition = new THREE.Vector3();
+  private readonly cameraPositionMetres = new THREE.Vector3();
   private readonly forward = new THREE.Vector3();
   private readonly right = new THREE.Vector3();
   private readonly worldUp = new THREE.Vector3(0, 1, 0);
@@ -122,9 +122,9 @@ export class RealityRenderer {
 
   get physicalCameraPosition(): Vector3 {
     return {
-      x: this.physicalCameraPosition.x,
-      y: this.physicalCameraPosition.y,
-      z: this.physicalCameraPosition.z,
+      x: this.cameraPositionMetres.x,
+      y: this.cameraPositionMetres.y,
+      z: this.cameraPositionMetres.z,
     };
   }
 
@@ -134,9 +134,9 @@ export class RealityRenderer {
     this.right.crossVectors(this.forward, this.worldUp).normalize();
     const offset = (this.particleMeshes.size - 0.5) * 1.8 * this.metresPerRenderUnit;
     return {
-      x: this.physicalCameraPosition.x + this.forward.x * 16 * this.metresPerRenderUnit + this.right.x * offset,
-      y: this.physicalCameraPosition.y + this.forward.y * 16 * this.metresPerRenderUnit + this.right.y * offset,
-      z: this.physicalCameraPosition.z + this.forward.z * 16 * this.metresPerRenderUnit + this.right.z * offset,
+      x: this.cameraPositionMetres.x + this.forward.x * 16 * this.metresPerRenderUnit + this.right.x * offset,
+      y: this.cameraPositionMetres.y + this.forward.y * 16 * this.metresPerRenderUnit + this.right.y * offset,
+      z: this.cameraPositionMetres.z + this.forward.z * 16 * this.metresPerRenderUnit + this.right.z * offset,
     };
   }
 
@@ -155,9 +155,9 @@ export class RealityRenderer {
         this.particleMeshes.set(particle.id, mesh);
       }
       mesh.position.set(
-        (particle.position.x - this.physicalCameraPosition.x) / this.metresPerRenderUnit,
-        (particle.position.y - this.physicalCameraPosition.y) / this.metresPerRenderUnit,
-        (particle.position.z - this.physicalCameraPosition.z) / this.metresPerRenderUnit,
+        (particle.position.x - this.cameraPositionMetres.x) / this.metresPerRenderUnit,
+        (particle.position.y - this.cameraPositionMetres.y) / this.metresPerRenderUnit,
+        (particle.position.z - this.cameraPositionMetres.z) / this.metresPerRenderUnit,
       );
     }
 
@@ -182,7 +182,7 @@ export class RealityRenderer {
       this.movement.normalize().multiplyScalar(
         this.physicalMovementSpeed * deltaTime * Math.max(0, timeScale),
       );
-      this.physicalCameraPosition.add(this.movement);
+      this.cameraPositionMetres.add(this.movement);
     }
 
     // Camera-relative conversion is strictly a rendering operation.
@@ -190,9 +190,9 @@ export class RealityRenderer {
       const mesh = this.particleMeshes.get(particle.id);
       if (mesh) {
         mesh.position.set(
-          (particle.position.x - this.physicalCameraPosition.x) / this.metresPerRenderUnit,
-          (particle.position.y - this.physicalCameraPosition.y) / this.metresPerRenderUnit,
-          (particle.position.z - this.physicalCameraPosition.z) / this.metresPerRenderUnit,
+          (particle.position.x - this.cameraPositionMetres.x) / this.metresPerRenderUnit,
+          (particle.position.y - this.cameraPositionMetres.y) / this.metresPerRenderUnit,
+          (particle.position.z - this.cameraPositionMetres.z) / this.metresPerRenderUnit,
         );
       }
     }
