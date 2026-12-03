@@ -31,7 +31,7 @@ app.innerHTML = `
         <button id="scale-larger" type="button" class="time-button" aria-label="View larger physical scales">+ scale</button>
         <span class="control-divider" aria-hidden="true"></span>
         <button id="move-slower" type="button" class="time-button" aria-label="Decrease movement speed">,</button>
-        <span id="move-speed" class="time-speed" aria-live="polite">1 m/s</span>
+        <span id="move-speed" class="time-speed" aria-live="polite">1 wu/s</span>
         <button id="move-faster" type="button" class="time-button" aria-label="Increase movement speed">.</button>
       </div>
       <div class="hint">
@@ -46,7 +46,7 @@ app.innerHTML = `
     </section>
     <footer>
       <span id="particle-count">0 particles · Add one to begin</span>
-      <span id="camera-position">Observer position: (0, 0, 0) m</span>
+      <span id="camera-position">Observer position: (0, 0, 0) wu</span>
       <span id="simulation-time">Model time: 0.0</span>
     </footer>
     <p class="model-note">The simulation core owns entity state and time evolution. The renderer owns the camera, input, local coordinates and visual markers. Rendering reads simulation state but does not define or control it. The current particle forces remain a dimensionless experiment, not calibrated atomic physics.</p>
@@ -83,12 +83,12 @@ function updateTimeScale(): void {
 
 function updateObserverReadouts(): void {
   viewScaleLabel.textContent = `${formatDistance(view.viewScale)}/render unit`;
-  const speed = view.physicalMovementSpeed;
+  const speed = view.movementSpeedInWorldUnits;
   moveSpeedLabel.textContent = paused
     ? `${formatDistance(speed)}/s · paused`
     : `${formatDistance(speed)}/s → ${formatDistance(speed * timeScale)}/s`;
-  const position = view.physicalCameraPosition;
-  cameraPositionLabel.textContent = `Observer position: (${formatDistance(position.x)}, ${formatDistance(position.y)}, ${formatDistance(position.z)})`;
+  const position = view.observerPosition;
+  cameraPositionLabel.textContent = `Observer position: (${formatAxisCoordinate(position.x)}, ${formatAxisCoordinate(position.y)}, ${formatAxisCoordinate(position.z)})`;
 }
 
 function changeTimeScale(direction: -1 | 1): void {
