@@ -12,7 +12,7 @@ app.innerHTML = `
         <p class="eyebrow">EXPERIMENT 001</p>
         <h1>Reality Simulation</h1>
       </div>
-      <span class="world-state">ELECTROSTATICS + NEWTONIAN GRAVITY</span>
+      <span class="world-state">NAVIGATION: METRES · PARTICLE MODEL: DIMENSIONLESS</span>
     </header>
     <section class="world-panel" aria-label="3D charged-particle experiment">
       <div id="world"></div>
@@ -26,7 +26,7 @@ app.innerHTML = `
         <button id="time-faster" type="button" class="time-button" aria-label="Speed up simulation time">]</button>
         <span class="control-divider" aria-hidden="true"></span>
         <button id="move-slower" type="button" class="time-button" aria-label="Decrease movement speed">,</button>
-        <span id="move-speed" class="time-speed" aria-live="polite">12 u/s</span>
+        <span id="move-speed" class="time-speed" aria-live="polite">1 m/s</span>
         <button id="move-faster" type="button" class="time-button" aria-label="Increase movement speed">.</button>
       </div>
       <div class="hint">
@@ -40,21 +40,23 @@ app.innerHTML = `
     </section>
     <footer>
       <span id="particle-count">0 particles · Add one to begin</span>
-      <span id="simulation-time">Time: 0.0</span>
+      <span id="camera-position">Position: (0, 0, 0) m</span>
+      <span id="simulation-time">Model time: 0.0</span>
     </footer>
-    <p class="model-note">A dimensionless classical experiment combining softened Coulomb forces and Newtonian gravity. It is not an atomic, quantum, or cosmological model.</p>
+    <p class="model-note">Camera coordinates use metres (1 world unit = 1 m); camera speed uses metres per simulated second. Particle forces remain dimensionless, and particle spheres are visual markers, not physical sizes. This is not an atomic, quantum, or cosmological model.</p>
   </main>
 `;
 
 const viewport = document.querySelector<HTMLDivElement>("#world")!;
 const timeLabel = document.querySelector<HTMLSpanElement>("#simulation-time")!;
+const cameraPositionLabel = document.querySelector<HTMLSpanElement>("#camera-position")!;
 const timeSpeedLabel = document.querySelector<HTMLSpanElement>("#time-speed")!;
 const moveSpeedLabel = document.querySelector<HTMLSpanElement>("#move-speed")!;
 const particleCountLabel = document.querySelector<HTMLSpanElement>("#particle-count")!;
 const simulation = new Simulation();
 let timeScale = 1;
 let paused = false;
-let movementSpeed = 12; // World units per simulated second.
+let movementSpeed = 1; // Metres per simulated second; 1 world unit = 1 metre.
 
 function updateTimeScale(): void {
   timeSpeedLabel.textContent = paused ? "Paused" : `${timeScale.toExponential(1)}×`;
@@ -80,17 +82,23 @@ function togglePause(): void {
   updateTimeScale();
 }
 
+function formatCoordinate(value: number): string {
+  if (Math.abs(value) >= 1000) return `${Number((value / 1000).toPrecision(3))} km`;
+  if (value !== 0 && Math.abs(value) < 0.001) return value.toExponential(2);
+  return Number(value.toPrecision(3)).toString();
+}
+
 function formatSpeed(value: number): string {
-  return value >= 10000 ? value.toExponential(2) : Number(value.toPrecision(3)).toString();
+  return value >= 1000 ? `${Number((value / 1000).toPrecision(3))} km/s` : `${Number(value.toPrecision(3))} m/s`;
 }
 
 function updateMovementSpeed(): void {
   moveSpeedLabel.textContent = paused
-    ? `${formatSpeed(movementSpeed)} u/s · paused`
-    : `${formatSpeed(movementSpeed)} → ${formatSpeed(movementSpeed * timeScale)} u/s`;
+    ? `${formatSpeed(movementSpeed)} · paused`
+    : `${formatSpeed(movementSpeed)} → ${formatSpeed(movementSpeed * timeScale)}`;
   moveSpeedLabel.setAttribute(
     "aria-label",
-    `Base movement speed ${movementSpeed} world units per simulated second${paused ? ", paused" : `, effective ${movementSpeed * timeScale} world units per real second`}`
+    `Base movement speed ${movementSpeed} metres per simulated second${paused ? ", paused" : `, effective ${movementSpeed * timeScale} metres per real second`}`
   );
 }
 
@@ -275,7 +283,8 @@ function frame(time: number): void {
     if (mesh) mesh.position.set(particle.position.x, particle.position.y, particle.position.z);
   }
 
-  timeLabel.textContent = `Time: ${simulation.elapsedTime.toFixed(1)}`;
+  timeLabel.textContent = `Model time: ${simulation.elapsedTime.toFixed(1)}`;
+  cameraPositionLabel.textContent = `Position: (${formatCoordinate(camera.position.x)}, ${formatCoordinate(camera.position.y)}, ${formatCoordinate(camera.position.z)}) m`;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
