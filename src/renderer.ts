@@ -25,7 +25,7 @@ export class RealityRenderer {
   private readonly worldUp = new THREE.Vector3(0, 1, 0);
   private readonly movement = new THREE.Vector3();
   private readonly resizeObserver: ResizeObserver;
-  private metresPerRenderUnit = 1;
+  private worldUnitsPerRenderUnit = 1;
   private movementSpeed = 1;
   private yaw = 0;
   private pitch = 0;
@@ -103,9 +103,9 @@ export class RealityRenderer {
   };
 
   setViewScale(direction: -1 | 1): void {
-    const next = this.metresPerRenderUnit * (direction < 0 ? 0.1 : 10);
+    const next = this.worldUnitsPerRenderUnit * (direction < 0 ? 0.1 : 10);
     if (next >= 1e-30 && next <= 1e30 && Number.isFinite(next)) {
-      this.metresPerRenderUnit = next;
+      this.worldUnitsPerRenderUnit = next;
     }
   }
 
@@ -114,26 +114,26 @@ export class RealityRenderer {
   }
 
   get viewScale(): number {
-    return this.metresPerRenderUnit;
+    return this.worldUnitsPerRenderUnit;
   }
 
-  get physicalMovementSpeed(): number {
-    return this.movementSpeed * this.metresPerRenderUnit;
+  get movementSpeedInWorldUnits(): number {
+    return this.movementSpeed * this.worldUnitsPerRenderUnit;
   }
 
-  get physicalCameraPosition(): WorldPosition {
+  get observerPosition(): WorldPosition {
     return this.cameraPosition;
   }
 
-  /** Returns a physical-space position in front of the observer. */
-  getSpawnPosition(): Vector3 {
+  /** Returns a world-space position in front of the observer. */
+  getSpawnPosition(): WorldPosition {
     this.camera.getWorldDirection(this.forward);
     this.right.crossVectors(this.forward, this.worldUp).normalize();
-    const offset = (this.particleMeshes.size - 0.5) * 1.8 * this.metresPerRenderUnit;
+    const offset = (this.particleMeshes.size - 0.5) * 1.8 * this.worldUnitsPerRenderUnit;
     return addWorldVector(this.cameraPosition, {
-      x: this.forward.x * 16 * this.metresPerRenderUnit + this.right.x * offset,
-      y: this.forward.y * 16 * this.metresPerRenderUnit + this.right.y * offset,
-      z: this.forward.z * 16 * this.metresPerRenderUnit + this.right.z * offset,
+      x: this.forward.x * 16 * this.worldUnitsPerRenderUnit + this.right.x * offset,
+      y: this.forward.y * 16 * this.worldUnitsPerRenderUnit + this.right.y * offset,
+      z: this.forward.z * 16 * this.worldUnitsPerRenderUnit + this.right.z * offset,
     });
   }
 
@@ -152,7 +152,7 @@ export class RealityRenderer {
         this.particleMeshes.set(particle.id, mesh);
       }
       const relativePosition = worldDifference(this.cameraPosition, particle.position);
-      mesh.position.set(relativePosition.x / this.metresPerRenderUnit, relativePosition.y / this.metresPerRenderUnit, relativePosition.z / this.metresPerRenderUnit);
+      mesh.position.set(relativePosition.x / this.worldUnitsPerRenderUnit, relativePosition.y / this.worldUnitsPerRenderUnit, relativePosition.z / this.worldUnitsPerRenderUnit);
     }
 
     for (const [id, mesh] of this.particleMeshes) {
@@ -174,7 +174,7 @@ export class RealityRenderer {
 
     if (this.movement.lengthSq() > 0) {
       this.movement.normalize().multiplyScalar(
-        this.physicalMovementSpeed * deltaTime * Math.max(0, timeScale),
+        this.movementSpeedInWorldUnits * deltaTime * Math.max(0, timeScale),
       );
       this.cameraPosition = addWorldVector(this.cameraPosition, { x: this.movement.x, y: this.movement.y, z: this.movement.z });
     }
@@ -184,7 +184,7 @@ export class RealityRenderer {
       const mesh = this.particleMeshes.get(particle.id);
       if (mesh) {
         const relativePosition = worldDifference(this.cameraPosition, particle.position);
-        mesh.position.set(relativePosition.x / this.metresPerRenderUnit, relativePosition.y / this.metresPerRenderUnit, relativePosition.z / this.metresPerRenderUnit);
+        mesh.position.set(relativePosition.x / this.worldUnitsPerRenderUnit, relativePosition.y / this.worldUnitsPerRenderUnit, relativePosition.z / this.worldUnitsPerRenderUnit);
       }
     }
 
