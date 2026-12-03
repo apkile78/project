@@ -11,7 +11,7 @@ This document separates the current implementation from the intended long-term d
 - a world position;
 - a three-component velocity.
 
-The current acceleration calculation combines dimensionless Coulomb-like and Newtonian attraction terms using pairwise interactions. It uses a softened distance to regularize close approaches. Integration uses velocity-Verlet with a maximum internal step of 1/240 time units. Each update currently clamps the incoming frame delta to 0.05 before applying the time scale.
+The current acceleration calculation combines dimensionless Coulomb-like and Newtonian attraction terms using pairwise interactions. It uses a softened distance to regularize close approaches. Integration uses velocity-Verlet with a default maximum internal step of 1/240 time units. A `Simulation` can be constructed with `{ maxIntegrationStep }` to select a different positive, finite numerical step for validation or accuracy/performance experiments; this does not change the model's physical laws. Each update currently clamps the incoming frame delta to 0.05 before applying the time scale.
 
 These constants and units are experimental numerical choices. They are not calibrated SI physics and should not be presented as a validated model of real particles.
 
@@ -53,6 +53,6 @@ and the softened pair potential corresponding to its force direction is
 
 `U(r) = C / sqrt(r² + 0.35²)`.
 
-The solver's pair force is the negative gradient of this potential. The automated tests check the resulting like-charge repulsion and unlike-charge attraction for the current constants, plus momentum balance for an isolated equal-mass pair and bounded total-energy drift in a ten-time-unit run.
+The solver's pair force is the negative gradient of this potential. The automated tests check the resulting like-charge repulsion and unlike-charge attraction for the current constants, plus momentum balance for an isolated equal-mass pair and bounded total-energy drift in a ten-time-unit run. A timestep-convergence test compares endpoint states at successively halved integration steps against a finer numerical reference and checks for the expected approximately second-order error reduction.
 
-These are consistency checks for this particular softened, dimensionless model—not evidence that it accurately describes real charged particles. The energy test evaluates kinetic energy plus the pair potential above. Its tolerance is numerical and should be revisited if the integrator, constants, units, or force law change.
+These are consistency checks for this particular softened, dimensionless model—not evidence that it accurately describes real charged particles. The energy test evaluates kinetic energy plus the pair potential above. The convergence test checks the numerical order of the integrator for one smooth, isolated two-particle trajectory; its fine-step run is a numerical reference, not an exact analytical solution. Tolerances should be revisited if the integrator, constants, units, or force law change.
