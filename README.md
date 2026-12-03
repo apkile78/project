@@ -16,3 +16,12 @@ The simulation core is authoritative and independent of rendering. It owns entit
 The Three.js renderer is an adapter: it reads snapshots and owns camera state, input, local render coordinates, and visual objects. It does not write to the simulation. The renderer can be replaced without changing the simulation core.
 
 Current particle dynamics are a dimensionless numerical experiment, not calibrated SI physics.
+
+
+## Coordinate representation
+
+World positions use a precision-preserving hierarchical representation: each axis stores an arbitrary-size integer cell index plus a normalized floating-point offset inside a 0.001-world-unit cell. The integer index can grow far beyond JavaScript's safe integer range, while nearby positions are subtracted before conversion to ordinary numbers. This keeps small local separations available even when absolute positions are extremely far from the origin.
+
+The simulation and observer use the same world-coordinate representation. The renderer converts only the observer-relative difference into Three.js local coordinates. This is one continuous coordinate space, not separate scale-specific worlds.
+
+The coordinate system does not make the current force model physically accurate. Particle dynamics are still dimensionless; the coordinate unit is not yet defined as a metre. Extremely large separations can exceed floating-point range when converted into a force displacement, in which case the current pairwise model cannot resolve that interaction accurately. Spatial indexing and scale-aware force methods remain future work.
