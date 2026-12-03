@@ -27,3 +27,10 @@ The simulation and observer use the same world-coordinate representation. The re
 The coordinate system does not make the current force model physically accurate. Particle dynamics are still dimensionless; the coordinate unit is not yet defined as a metre. Pairwise force calculations now use scaled distance operations (`Math.hypot` and sequential inverse-distance divisions), avoiding intermediate squared-distance and cubed-distance overflow for large representable separations. If a separation itself exceeds the floating-point range, the current force model cannot resolve it and safely skips that interaction.
 
 The current force solver still checks every particle pair (O(n²)); this is useful for correctness tests but will not scale to huge populations. Spatial indexing, long-range approximations, and tests against known physical cases are still needed. The present change improves numerical range; it does not yet provide a complete multiscale physics engine.
+
+
+## Sparse spatial index
+
+A sparse spatial index groups entities into unbounded, origin-aligned buckets. Bucket coordinates use arbitrary-size integers, so indexing does not impose a finite world box and works at the same enormous absolute positions as the world-coordinate representation. Local radius queries inspect occupied buckets and then verify exact distances in world coordinates.
+
+This is an organizational/query structure, not a shortcut for the current electric and gravitational force solver. Those forces are long-range, so skipping distant pairs would change the model. The solver still uses exact pairwise interactions (O(n²)); a future long-range approximation would need separate accuracy tests against this baseline before it could replace any interactions.
