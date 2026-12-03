@@ -84,8 +84,8 @@ function togglePause(): void {
 
 function formatCoordinate(value: number): string {
   if (Math.abs(value) >= 1000) return `${Number((value / 1000).toPrecision(3))} km`;
-  if (value !== 0 && Math.abs(value) < 0.001) return value.toExponential(2);
-  return Number(value.toPrecision(3)).toString();
+  if (value !== 0 && Math.abs(value) < 0.001) return `${value.toExponential(2)} m`;
+  return `${Number(value.toPrecision(3))} m`;
 }
 
 function formatSpeed(value: number): string {
@@ -284,7 +284,7 @@ function frame(time: number): void {
   }
 
   timeLabel.textContent = `Model time: ${simulation.elapsedTime.toFixed(1)}`;
-  cameraPositionLabel.textContent = `Position: (${formatCoordinate(camera.position.x)}, ${formatCoordinate(camera.position.y)}, ${formatCoordinate(camera.position.z)}) m`;
+  cameraPositionLabel.textContent = `Position: (${formatCoordinate(camera.position.x)}, ${formatCoordinate(camera.position.y)}, ${formatCoordinate(camera.position.z)})`;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
