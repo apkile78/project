@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Particle, Vector3 } from "./simulation";
+import type { ParticleSnapshot, Vector3 } from "./simulation";
 
 /**
  * Three.js implementation of the observation layer.
@@ -141,7 +141,7 @@ export class RealityRenderer {
   }
 
   /** Observe a snapshot of entities; this method never mutates simulation data. */
-  render(particles: readonly Particle[], deltaTime: number, timeScale: number): void {
+  render(particles: readonly ParticleSnapshot[], deltaTime: number, timeScale: number): void {
     const visibleIds = new Set<number>();
     for (const particle of particles) {
       visibleIds.add(particle.id);
