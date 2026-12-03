@@ -34,3 +34,8 @@ The current force solver still checks every particle pair (O(n²)); this is usef
 A sparse spatial index groups entities into unbounded, origin-aligned buckets. Bucket coordinates use arbitrary-size integers, so indexing does not impose a finite world box and works at the same enormous absolute positions as the world-coordinate representation. Local radius queries inspect occupied buckets and then verify exact distances in world coordinates.
 
 This is an organizational/query structure, not a shortcut for the current electric and gravitational force solver. Those forces are long-range, so skipping distant pairs would change the model. The solver still uses exact pairwise interactions (O(n²)); a future long-range approximation would need separate accuracy tests against this baseline before it could replace any interactions.
+
+
+## Automated testing
+
+Automated tests live in `testing/`, separate from simulation source code. They run through GitHub Actions whenever a commit is pushed to `main`. The workflow runs `npm test` first, then builds the site; deployment only runs if the build job succeeds. No local terminal is required to get this automated check when changes are pushed to GitHub.
