@@ -52,6 +52,7 @@ export class SparseSpatialIndex<T> {
 
   rebuild(items: readonly T[], getPosition: (item: T) => WorldPosition): void {
     this.clear();
+    this.positionOf = getPosition;
     for (const item of items) {
       const coordinate = this.bucketFor(getPosition(item));
       const key = this.key(coordinate);
@@ -71,7 +72,9 @@ export class SparseSpatialIndex<T> {
     }
 
     const center = this.bucketFor(position);
-    const reach = BigInt(Math.ceil(radius / this.bucketSize) + 1);
+    // Build a conservative bucket reach using BigInt arithmetic. Converting
+    // radius / bucketSize to Number could overflow for extreme finite radii.
+    const reach = (BigInt(Math.ceil(radius)) * 1000n) / this.bucketCellCount + 2n;
     const matches: T[] = [];
 
     // Iterate occupied buckets rather than every possible bucket in the query
