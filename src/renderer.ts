@@ -125,6 +125,20 @@ export class RealityRenderer {
     return this.cameraPosition;
   }
 
+  private positionMeshRelativeToObserver(mesh: THREE.Mesh, position: WorldPosition): void {
+    const relative = worldDifference(this.cameraPosition, position);
+    const x = relative.x / this.worldUnitsPerRenderUnit;
+    const y = relative.y / this.worldUnitsPerRenderUnit;
+    const z = relative.z / this.worldUnitsPerRenderUnit;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) ||
+        Math.hypot(x, y, z) > this.camera.far) {
+      mesh.visible = false;
+      return;
+    }
+    mesh.position.set(x, y, z);
+    mesh.visible = true;
+  }
+
   /** Returns a world-space position in front of the observer. */
   getSpawnPosition(): WorldPosition {
     this.camera.getWorldDirection(this.forward);
@@ -151,8 +165,7 @@ export class RealityRenderer {
         this.scene.add(mesh);
         this.particleMeshes.set(particle.id, mesh);
       }
-      const relativePosition = worldDifference(this.cameraPosition, particle.position);
-      mesh.position.set(relativePosition.x / this.worldUnitsPerRenderUnit, relativePosition.y / this.worldUnitsPerRenderUnit, relativePosition.z / this.worldUnitsPerRenderUnit);
+      this.positionMeshRelativeToObserver(mesh, particle.position);
     }
 
     for (const [id, mesh] of this.particleMeshes) {
@@ -183,8 +196,7 @@ export class RealityRenderer {
     for (const particle of particles) {
       const mesh = this.particleMeshes.get(particle.id);
       if (mesh) {
-        const relativePosition = worldDifference(this.cameraPosition, particle.position);
-        mesh.position.set(relativePosition.x / this.worldUnitsPerRenderUnit, relativePosition.y / this.worldUnitsPerRenderUnit, relativePosition.z / this.worldUnitsPerRenderUnit);
+        this.positionMeshRelativeToObserver(mesh, particle.position);
       }
     }
 
