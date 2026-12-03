@@ -43,8 +43,10 @@ export class Simulation {
     this.particles.length = 0;
   }
 
-  update(deltaTime: number): void {
-    let remaining = Math.max(0, Math.min(deltaTime, 0.05));
+  update(deltaTime: number, timeScale = 1): void {
+    // Scale simulated time, not the forces or particle velocities directly.
+    // Substeps still cap the integration step for numerical stability.
+    let remaining = Math.max(0, Math.min(deltaTime, 0.05)) * Math.max(0, timeScale);
 
     while (remaining > 0) {
       const step = Math.min(remaining, this.maxStep);
@@ -52,7 +54,7 @@ export class Simulation {
       remaining -= step;
     }
 
-    this.elapsedTime += Math.max(0, Math.min(deltaTime, 0.05));
+    this.elapsedTime += Math.max(0, Math.min(deltaTime, 0.05)) * Math.max(0, timeScale);
   }
 
   private integrate(dt: number): void {
