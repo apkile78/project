@@ -12,7 +12,7 @@ app.innerHTML = `
         <p class="eyebrow">EXPERIMENT 001</p>
         <h1>Reality Simulation</h1>
       </div>
-      <span class="world-state">CLASSICAL ELECTROSTATICS</span>
+      <span class="world-state">ELECTROSTATICS + NEWTONIAN GRAVITY</span>
     </header>
     <section class="world-panel" aria-label="3D charged-particle experiment">
       <div id="world"></div>
@@ -31,7 +31,7 @@ app.innerHTML = `
       <span id="particle-count">0 particles · Add one to begin</span>
       <span id="simulation-time">Time: 0.0</span>
     </footer>
-    <p class="model-note">A classical, dimensionless point-charge experiment. It is not an atomic or quantum model.</p>
+    <p class="model-note">A dimensionless classical experiment combining softened Coulomb forces and Newtonian gravity. It is not an atomic, quantum, or cosmological model.</p>
   </main>
 `;
 
