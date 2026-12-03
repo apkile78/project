@@ -165,3 +165,7 @@ footer {
   background: #34445a;
   margin: 0 3px;
 }
+
+
+/* Keep the added scale controls readable when the toolbar wraps. */
+#view-scale { min-width: 76px; }
