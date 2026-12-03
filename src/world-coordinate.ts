@@ -1,7 +1,7 @@
 /**
  * Precision-preserving coordinates for one continuous simulation space.
  *
- * Each axis is stored as an arbitrary-size integer count of millimetre cells
+ * Each axis is stored as an arbitrary-size integer count of sub-milliscale cells
  * plus a sub-cell offset. The cell index can grow beyond Number.MAX_SAFE_INTEGER
  * without losing low-order position information. The offset is normalized to
  * [0, CELL_SIZE), retaining roughly 1e-19 simulation-unit resolution.
@@ -95,5 +95,5 @@ export function formatAxisCoordinate(axis: AxisCoordinate): string {
     const value = Number(axis.cell) * COORDINATE_CELL_SIZE + axis.offset;
     return value.toPrecision(5);
   }
-  return `${axis.cell.toString()} mm + ${axis.offset.toExponential(2)} m`;
+  return `${axis.cell.toString()} cells + ${axis.offset.toExponential(2)} wu`;
 }
