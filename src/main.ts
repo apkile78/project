@@ -1,5 +1,6 @@
 import { Simulation } from "./simulation";
 import { RealityRenderer } from "./renderer";
+import { formatAxisCoordinate } from "./world-coordinate";
 import "./style.css";
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -26,7 +27,7 @@ app.innerHTML = `
         <button id="time-faster" type="button" class="time-button" aria-label="Speed up simulation time">]</button>
         <span class="control-divider" aria-hidden="true"></span>
         <button id="scale-smaller" type="button" class="time-button" aria-label="View smaller physical scales">− scale</button>
-        <span id="view-scale" class="time-speed" aria-live="polite">1 m/unit</span>
+        <span id="view-scale" class="time-speed" aria-live="polite">1 wu/unit</span>
         <button id="scale-larger" type="button" class="time-button" aria-label="View larger physical scales">+ scale</button>
         <span class="control-divider" aria-hidden="true"></span>
         <button id="move-slower" type="button" class="time-button" aria-label="Decrease movement speed">,</button>
@@ -67,13 +68,13 @@ let paused = false;
 
 function formatDistance(value: number): string {
   const magnitude = Math.abs(value);
-  if (magnitude >= 1000) return `${Number((value / 1000).toPrecision(3))} km`;
-  if (magnitude >= 1) return `${Number(value.toPrecision(3))} m`;
-  if (magnitude >= 1e-3) return `${Number((value * 1e3).toPrecision(3))} mm`;
-  if (magnitude >= 1e-6) return `${Number((value * 1e6).toPrecision(3))} µm`;
-  if (magnitude >= 1e-9) return `${Number((value * 1e9).toPrecision(3))} nm`;
-  if (value === 0) return "0 m";
-  return `${value.toExponential(2)} m`;
+  if (magnitude >= 1000) return `${Number((value / 1000).toPrecision(3))} k wu`;
+  if (magnitude >= 1) return `${Number(value.toPrecision(3))} wu`;
+  if (magnitude >= 1e-3) return `${Number((value * 1e3).toPrecision(3))} milli-wu`;
+  if (magnitude >= 1e-6) return `${Number((value * 1e6).toPrecision(3))} micro-wu`;
+  if (magnitude >= 1e-9) return `${Number((value * 1e9).toPrecision(3))} nano-wu`;
+  if (value === 0) return "0 wu";
+  return `${value.toExponential(2)} wu`;
 }
 
 function updateTimeScale(): void {
@@ -81,7 +82,7 @@ function updateTimeScale(): void {
 }
 
 function updateObserverReadouts(): void {
-  viewScaleLabel.textContent = `${formatDistance(view.viewScale)}/unit`;
+  viewScaleLabel.textContent = `${formatDistance(view.viewScale)}/render unit`;
   const speed = view.physicalMovementSpeed;
   moveSpeedLabel.textContent = paused
     ? `${formatDistance(speed)}/s · paused`
