@@ -20,11 +20,16 @@ app.innerHTML = `
         <button id="add-positive" type="button">Add + charge</button>
         <button id="add-negative" type="button">Add − charge</button>
         <button id="clear-particles" type="button" class="quiet">Clear</button>
+        <span class="control-divider" aria-hidden="true"></span>
+        <button id="time-slower" type="button" class="time-button" aria-label="Slow simulation time">[</button>
+        <span id="time-speed" class="time-speed" aria-live="polite">1×</span>
+        <button id="time-faster" type="button" class="time-button" aria-label="Speed up simulation time">]</button>
       </div>
       <div class="hint">
         <span>W A S D</span> move
         <span>SPACE / SHIFT</span> up / down
         <span>DRAG</span> look around
+        <span>[ / ]</span> time speed
       </div>
     </section>
     <footer>
@@ -37,8 +42,24 @@ app.innerHTML = `
 
 const viewport = document.querySelector<HTMLDivElement>("#world")!;
 const timeLabel = document.querySelector<HTMLSpanElement>("#simulation-time")!;
+const timeSpeedLabel = document.querySelector<HTMLSpanElement>("#time-speed")!;
 const particleCountLabel = document.querySelector<HTMLSpanElement>("#particle-count")!;
 const simulation = new Simulation();
+const timeScales = [0, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16];
+let timeScaleIndex = 4;
+
+function updateTimeScale(): void {
+  const scale = timeScales[timeScaleIndex];
+  timeSpeedLabel.textContent = scale === 0 ? "Paused" : `${scale}×`;
+  timeSpeedLabel.setAttribute("aria-label", scale === 0 ? "Simulation paused" : `Simulation speed ${scale} times`);
+}
+
+function changeTimeScale(direction: -1 | 1): void {
+  timeScaleIndex = Math.max(0, Math.min(timeScales.length - 1, timeScaleIndex + direction));
+  updateTimeScale();
+}
+
+updateTimeScale();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#03060b");
@@ -92,6 +113,17 @@ renderer.domElement.addEventListener("pointercancel", stopDragging);
 renderer.domElement.addEventListener("lostpointercapture", stopDragging);
 
 window.addEventListener("keydown", (event) => {
+  if (event.code === "BracketLeft") {
+    event.preventDefault();
+    changeTimeScale(-1);
+    return;
+  }
+  if (event.code === "BracketRight") {
+    event.preventDefault();
+    changeTimeScale(1);
+    return;
+  }
+
   const key = event.key.toLowerCase();
   if (["w", "a", "s", "d", " ", "shift"].includes(key)) {
     keys.add(key);
@@ -141,6 +173,8 @@ document.querySelector<HTMLButtonElement>("#clear-particles")!.addEventListener(
   particleMeshes.clear();
   updateParticleCount();
 });
+document.querySelector<HTMLButtonElement>("#time-slower")!.addEventListener("click", () => changeTimeScale(-1));
+document.querySelector<HTMLButtonElement>("#time-faster")!.addEventListener("click", () => changeTimeScale(1));
 
 function resize(): void {
   const width = viewport.clientWidth;
@@ -160,7 +194,7 @@ function frame(time: number): void {
   const deltaTime = previousTime === 0 ? 0 : Math.min((time - previousTime) / 1000, 0.05);
   previousTime = time;
 
-  simulation.update(deltaTime);
+  simulation.update(deltaTime, timeScales[timeScaleIndex]);
 
   camera.getWorldDirection(forward);
   right.crossVectors(forward, worldUp).normalize();
