@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Simulation } from "./simulation";
 import "./style.css";
 
@@ -13,105 +12,80 @@ app.innerHTML = `
         <p class="eyebrow">EXPERIMENT 001</p>
         <h1>Reality Simulation</h1>
       </div>
-      <button id="reset" type="button">Reset</button>
+      <span class="world-state">EMPTY SPACE</span>
     </header>
-    <section class="world-panel" aria-label="3D simulation world">
+    <section class="world-panel" aria-label="Endless 3D space">
       <div id="world"></div>
-      <p class="hint">Click the ground to add matter · Drag to orbit · Scroll to zoom</p>
+      <div class="hint">
+        <span>W A S D</span> move
+        <span>SPACE / SHIFT</span> up / down
+        <span>DRAG</span> look around
+      </div>
     </section>
     <footer>
-      <span id="particle-count">0 particles</span>
-      <span>3D · Gravity: on</span>
+      <span>Nothing exists here yet.</span>
+      <span id="simulation-time">Time: 0.0s</span>
     </footer>
   </main>
 `;
 
 const viewport = document.querySelector<HTMLDivElement>("#world")!;
-const countLabel = document.querySelector<HTMLSpanElement>("#particle-count")!;
+const timeLabel = document.querySelector<HTMLSpanElement>("#simulation-time")!;
 const simulation = new Simulation();
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#0b1220");
-scene.fog = new THREE.Fog("#0b1220", 22, 42);
+scene.background = new THREE.Color("#03060b");
 
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-camera.position.set(16, 13, 19);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.01, 100000);
+camera.position.set(0, 0, 0);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
 viewport.appendChild(renderer.domElement);
 
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 2, 0);
-controls.enableDamping = true;
-controls.maxPolarAngle = Math.PI * 0.48;
-controls.minDistance = 5;
-controls.maxDistance = 35;
+const keys = new Set<string>();
+let dragging = false;
+let yaw = 0;
+let pitch = 0;
+let previousPointerX = 0;
+let previousPointerY = 0;
 
-scene.add(new THREE.HemisphereLight("#dceaff", "#263348", 2));
-
-const sunlight = new THREE.DirectionalLight("#ffffff", 3);
-sunlight.position.set(8, 14, 6);
-sunlight.castShadow = true;
-sunlight.shadow.mapSize.set(1024, 1024);
-scene.add(sunlight);
-
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(simulation.worldSize, simulation.worldSize),
-  new THREE.MeshStandardMaterial({ color: "#172538", roughness: 0.88 }),
-);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-scene.add(ground);
-
-const grid = new THREE.GridHelper(simulation.worldSize, 20, "#526984", "#293c53");
-grid.position.y = 0.015;
-scene.add(grid);
-
-const sphereGeometry = new THREE.SphereGeometry(1, 20, 16);
-const sphereMaterial = new THREE.MeshStandardMaterial({
-  color: "#b9d9ff",
-  roughness: 0.32,
-  metalness: 0.12,
-});
-const particleMeshes: THREE.Mesh[] = [];
-
-function addParticle(x = (Math.random() - 0.5) * 8, z = (Math.random() - 0.5) * 8): void {
-  simulation.addParticle(x, z);
-  const particle = simulation.particles[simulation.particles.length - 1];
-  const mesh = new THREE.Mesh(sphereGeometry, sphereMaterial);
-  mesh.scale.setScalar(particle.radius);
-  mesh.castShadow = true;
-  mesh.position.set(particle.x, particle.y, particle.z);
-  scene.add(mesh);
-  particleMeshes.push(mesh);
-}
-
-function reset(): void {
-  for (const mesh of particleMeshes) scene.remove(mesh);
-  particleMeshes.length = 0;
-  simulation.particles.length = 0;
-  for (let i = 0; i < 24; i++) addParticle();
-}
-
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-
-renderer.domElement.addEventListener("click", (event) => {
-  const bounds = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
-  pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObject(ground)[0];
-  if (hit) addParticle(hit.point.x, hit.point.z);
+renderer.domElement.addEventListener("pointerdown", (event) => {
+  dragging = true;
+  previousPointerX = event.clientX;
+  previousPointerY = event.clientY;
+  renderer.domElement.setPointerCapture(event.pointerId);
 });
 
-document.querySelector<HTMLButtonElement>("#reset")!.addEventListener("click", reset);
+renderer.domElement.addEventListener("pointermove", (event) => {
+  if (!dragging) return;
+  const dx = event.clientX - previousPointerX;
+  const dy = event.clientY - previousPointerY;
+  previousPointerX = event.clientX;
+  previousPointerY = event.clientY;
+  yaw -= dx * 0.0025;
+  pitch -= dy * 0.0025;
+  pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, pitch));
+  camera.rotation.set(pitch, yaw, 0, "YXZ");
+});
+
+function stopDragging(): void {
+  dragging = false;
+}
+renderer.domElement.addEventListener("pointerup", stopDragging);
+renderer.domElement.addEventListener("pointercancel", stopDragging);
+renderer.domElement.addEventListener("lostpointercapture", stopDragging);
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  if (["w", "a", "s", "d", " ", "shift"].includes(key)) {
+    keys.add(key);
+    if (key === " ") event.preventDefault();
+  }
+});
+window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+window.addEventListener("blur", () => keys.clear());
 
 function resize(): void {
   const width = viewport.clientWidth;
@@ -120,28 +94,40 @@ function resize(): void {
   camera.updateProjectionMatrix();
   renderer.setSize(width, height);
 }
-
 const resizeObserver = new ResizeObserver(resize);
 resizeObserver.observe(viewport);
 resize();
 
-reset();
+const forward = new THREE.Vector3();
+const right = new THREE.Vector3();
+const movement = new THREE.Vector3();
+const up = new THREE.Vector3(0, 1, 0);
 
 let previousTime = 0;
 function frame(time: number): void {
-  const deltaTime = previousTime === 0 ? 0 : (time - previousTime) / 1000;
+  const deltaTime = previousTime === 0 ? 0 : Math.min((time - previousTime) / 1000, 0.05);
   previousTime = time;
 
   simulation.update(deltaTime);
-  for (let i = 0; i < particleMeshes.length; i++) {
-    const particle = simulation.particles[i];
-    particleMeshes[i].position.set(particle.x, particle.y, particle.z);
+
+  camera.getWorldDirection(forward);
+  right.crossVectors(forward, up).normalize();
+  movement.set(0, 0, 0);
+
+  if (keys.has("w")) movement.add(forward);
+  if (keys.has("s")) movement.sub(forward);
+  if (keys.has("d")) movement.add(right);
+  if (keys.has("a")) movement.sub(right);
+  if (keys.has(" ")) movement.y += 1;
+  if (keys.has("shift")) movement.y -= 1;
+
+  if (movement.lengthSq() > 0) {
+    movement.normalize().multiplyScalar(12 * deltaTime);
+    camera.position.add(movement);
   }
 
-  controls.update();
-  countLabel.textContent = `${simulation.particles.length} particles`;
+  timeLabel.textContent = `Time: ${simulation.elapsedTime.toFixed(1)}s`;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
-
 requestAnimationFrame(frame);
