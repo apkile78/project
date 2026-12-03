@@ -130,7 +130,11 @@ export class Simulation {
         const dx = separation.x;
         const dy = separation.y;
         const dz = separation.z;
+        // Beyond Number's useful range this force model cannot resolve a
+        // meaningful displacement. Skip the negligible interaction safely.
+        if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(dz)) continue;
         const distanceSquared = dx * dx + dy * dy + dz * dz + softenedSquared;
+        if (!Number.isFinite(distanceSquared)) continue;
         const inverseDistanceCubed = 1 / (distanceSquared * Math.sqrt(distanceSquared));
 
         const electricScale = this.electricCoupling * a.charge * b.charge * inverseDistanceCubed;
