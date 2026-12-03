@@ -140,3 +140,27 @@ footer {
   .tools button { padding: 8px 9px; }
   .hint { max-width: 260px; line-height: 1.8; }
 }
+
+
+.time-button {
+  min-width: 34px;
+  font-size: 15px !important;
+  font-weight: 650;
+}
+
+.time-speed {
+  min-width: 48px;
+  align-self: center;
+  color: #dce7f5;
+  font-size: 11px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.control-divider {
+  width: 1px;
+  height: 24px;
+  align-self: center;
+  background: #34445a;
+  margin: 0 3px;
+}
