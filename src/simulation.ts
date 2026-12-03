@@ -12,6 +12,15 @@ export interface Particle {
   velocity: Vector3;
 }
 
+/** Immutable data transfer type for observers such as renderers and inspectors. */
+export type ParticleSnapshot = Readonly<{
+  id: number;
+  charge: -1 | 1;
+  mass: number;
+  position: Readonly<Vector3>;
+  velocity: Readonly<Vector3>;
+}>;
+
 export class Simulation {
   readonly particles: Particle[] = [];
   elapsedTime = 0;
@@ -41,6 +50,17 @@ export class Simulation {
 
   clearParticles(): void {
     this.particles.length = 0;
+  }
+
+  /** Return detached state for external observers; callers cannot mutate the simulation through it. */
+  getSnapshot(): readonly ParticleSnapshot[] {
+    return this.particles.map((particle) => ({
+      id: particle.id,
+      charge: particle.charge,
+      mass: particle.mass,
+      position: { ...particle.position },
+      velocity: { ...particle.velocity },
+    }));
   }
 
   update(deltaTime: number, timeScale = 1): void {
