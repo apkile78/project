@@ -72,6 +72,7 @@ function changeTimeScale(direction: -1 | 1): void {
   }
   paused = false;
   updateTimeScale();
+  updateMovementSpeed();
 }
 
 function togglePause(): void {
