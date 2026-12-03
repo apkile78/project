@@ -36,6 +36,11 @@ function copyPosition(position: WorldPosition): WorldPosition {
   };
 }
 
+export interface SimulationOptions {
+  /** Numerical integration limit in simulation time units; defaults to 1/240. */
+  maxIntegrationStep?: number;
+}
+
 export class Simulation {
   readonly particles: Particle[] = [];
   elapsedTime = 0;
@@ -45,8 +50,16 @@ export class Simulation {
   private readonly electricCoupling = 18;
   private readonly gravityCoupling = 2;
   private readonly softeningLength = 0.35;
-  private readonly maxStep = 1 / 240;
+  private readonly maxStep: number;
   private nextParticleId = 1;
+
+  constructor(options: SimulationOptions = {}) {
+    const maxIntegrationStep = options.maxIntegrationStep ?? 1 / 240;
+    if (!Number.isFinite(maxIntegrationStep) || maxIntegrationStep <= 0) {
+      throw new RangeError("maxIntegrationStep must be a positive finite number");
+    }
+    this.maxStep = maxIntegrationStep;
+  }
 
   addParticle(charge: -1 | 1, position: WorldPosition | Vector3): Particle {
     const worldPositionValue = typeof position.x === "object"
