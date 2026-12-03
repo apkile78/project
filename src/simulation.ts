@@ -1,3 +1,10 @@
+import {
+  addWorldVector,
+  worldDifference,
+  worldPosition,
+  type WorldPosition,
+} from "./world-coordinate";
+
 export interface Vector3 {
   x: number;
   y: number;
@@ -8,11 +15,11 @@ export interface Particle {
   id: number;
   charge: -1 | 1;
   mass: number;
-  position: Vector3;
+  position: WorldPosition;
   velocity: Vector3;
 }
 
-/** Immutable data transfer type for observers such as renderers and inspectors. */
+/** Detached state for renderers and other read-only observers. */
 export type ParticleSnapshot = Readonly<{
   id: number;
   charge: -1 | 1;
@@ -21,27 +28,36 @@ export type ParticleSnapshot = Readonly<{
   velocity: Readonly<Vector3>;
 }>;
 
+function copyPosition(position: WorldPosition): WorldPosition {
+  return {
+    x: { ...position.x },
+    y: { ...position.y },
+    z: { ...position.z },
+  };
+}
+
 export class Simulation {
   readonly particles: Particle[] = [];
   elapsedTime = 0;
 
-  // Dimensionless test-model constants. Softening keeps the point-particle
-  // approximation numerically finite at very small separations; it is not
-  // a claim about the true short-distance behavior of charged particles.
+  // Dimensionless test-model constants. Softening is numerical regularization,
+  // not a claim about true short-distance particle behavior.
   private readonly electricCoupling = 18;
-  // Dimensionless Newtonian-gravity strength for this experiment. This is
-  // intentionally not the physical gravitational constant in SI units.
   private readonly gravityCoupling = 2;
   private readonly softeningLength = 0.35;
   private readonly maxStep = 1 / 240;
   private nextParticleId = 1;
 
   addParticle(charge: -1 | 1, position: WorldPosition | Vector3): Particle {
+    const worldPositionValue = typeof position.x === "object"
+      ? copyPosition(position as WorldPosition)
+      : worldPosition(position.x as number, position.y as number, position.z as number);
+
     const particle: Particle = {
       id: this.nextParticleId++,
       charge,
       mass: 1,
-      position: "x" in position && typeof position.x === "object"\n        ? { x: { ...position.x }, y: { ...position.y }, z: { ...position.z } }\n        : worldPosition(position.x as number, position.y as number, position.z as number),
+      position: worldPositionValue,
       velocity: { x: 0, y: 0, z: 0 },
     };
     this.particles.push(particle);
@@ -52,20 +68,17 @@ export class Simulation {
     this.particles.length = 0;
   }
 
-  /** Return detached state for external observers; callers cannot mutate the simulation through it. */
   getSnapshot(): readonly ParticleSnapshot[] {
     return this.particles.map((particle) => ({
       id: particle.id,
       charge: particle.charge,
       mass: particle.mass,
-      position: { x: { ...particle.position.x }, y: { ...particle.position.y }, z: { ...particle.position.z } },
+      position: copyPosition(particle.position),
       velocity: { ...particle.velocity },
     }));
   }
 
   update(deltaTime: number, timeScale = 1): void {
-    // Scale simulated time, not the forces or particle velocities directly.
-    // Substeps still cap the integration step for numerical stability.
     let remaining = Math.max(0, Math.min(deltaTime, 0.05)) * Math.max(0, timeScale);
 
     while (remaining > 0) {
@@ -86,9 +99,11 @@ export class Simulation {
     for (let i = 0; i < this.particles.length; i++) {
       const particle = this.particles[i];
       const acceleration = before[i];
-      particle.position.x += particle.velocity.x * dt + acceleration.x * halfDtSquared;
-      particle.position.y += particle.velocity.y * dt + acceleration.y * halfDtSquared;
-      particle.position.z += particle.velocity.z * dt + acceleration.z * halfDtSquared;
+      particle.position = addWorldVector(particle.position, {
+        x: particle.velocity.x * dt + acceleration.x * halfDtSquared,
+        y: particle.velocity.y * dt + acceleration.y * halfDtSquared,
+        z: particle.velocity.z * dt + acceleration.z * halfDtSquared,
+      });
     }
 
     const after = this.accelerations();
@@ -111,20 +126,15 @@ export class Simulation {
 
       for (let j = i + 1; j < this.particles.length; j++) {
         const b = this.particles[j];
-        const dx = a.position.x - b.position.x;
-        const dy = a.position.y - b.position.y;
-        const dz = a.position.z - b.position.z;
+        const separation = worldDifference(b.position, a.position);
+        const dx = separation.x;
+        const dy = separation.y;
+        const dz = separation.z;
         const distanceSquared = dx * dx + dy * dy + dz * dz + softenedSquared;
         const inverseDistanceCubed = 1 / (distanceSquared * Math.sqrt(distanceSquared));
-        // Coulomb force: like charges repel, unlike charges attract.
-        const electricScale =
-          this.electricCoupling * a.charge * b.charge * inverseDistanceCubed;
 
-        // Newtonian gravity: all positive masses attract.
-        // The same numerical softening is used to keep close encounters finite.
-        const gravityScale =
-          -this.gravityCoupling * a.mass * b.mass * inverseDistanceCubed;
-
+        const electricScale = this.electricCoupling * a.charge * b.charge * inverseDistanceCubed;
+        const gravityScale = -this.gravityCoupling * a.mass * b.mass * inverseDistanceCubed;
         const forceScale = electricScale + gravityScale;
         const forceX = forceScale * dx;
         const forceY = forceScale * dy;
