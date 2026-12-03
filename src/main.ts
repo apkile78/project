@@ -24,12 +24,17 @@ app.innerHTML = `
         <button id="time-slower" type="button" class="time-button" aria-label="Slow simulation time">[</button>
         <span id="time-speed" class="time-speed" aria-live="polite">1×</span>
         <button id="time-faster" type="button" class="time-button" aria-label="Speed up simulation time">]</button>
+        <span class="control-divider" aria-hidden="true"></span>
+        <button id="move-slower" type="button" class="time-button" aria-label="Decrease movement speed">,</button>
+        <span id="move-speed" class="time-speed" aria-live="polite">12 u/s</span>
+        <button id="move-faster" type="button" class="time-button" aria-label="Increase movement speed">.</button>
       </div>
       <div class="hint">
         <span>W A S D</span> move
         <span>SPACE / SHIFT</span> up / down
         <span>DRAG</span> look around
         <span>[ / ]</span> time speed
+        <span>, / .</span> move speed
         <span>P</span> pause
       </div>
     </section>
@@ -44,10 +49,12 @@ app.innerHTML = `
 const viewport = document.querySelector<HTMLDivElement>("#world")!;
 const timeLabel = document.querySelector<HTMLSpanElement>("#simulation-time")!;
 const timeSpeedLabel = document.querySelector<HTMLSpanElement>("#time-speed")!;
+const moveSpeedLabel = document.querySelector<HTMLSpanElement>("#move-speed")!;
 const particleCountLabel = document.querySelector<HTMLSpanElement>("#particle-count")!;
 const simulation = new Simulation();
 let timeScale = 1;
 let paused = false;
+let movementSpeed = 12; // World units per simulated second.
 
 function updateTimeScale(): void {
   timeSpeedLabel.textContent = paused ? "Paused" : `${timeScale.toExponential(1)}×`;
@@ -72,7 +79,27 @@ function togglePause(): void {
   updateTimeScale();
 }
 
+function formatSpeed(value: number): string {
+  return value >= 10000 ? value.toExponential(2) : Number(value.toPrecision(3)).toString();
+}
+
+function updateMovementSpeed(): void {
+  moveSpeedLabel.textContent = paused
+    ? `${formatSpeed(movementSpeed)} u/s · paused`
+    : `${formatSpeed(movementSpeed)} → ${formatSpeed(movementSpeed * timeScale)} u/s`;
+  moveSpeedLabel.setAttribute(
+    "aria-label",
+    `Base movement speed ${movementSpeed} world units per simulated second${paused ? ", paused" : `, effective ${movementSpeed * timeScale} world units per real second`}`
+  );
+}
+
+function changeMovementSpeed(direction: -1 | 1): void {
+  movementSpeed *= direction < 0 ? 0.5 : 2;
+  updateMovementSpeed();
+}
+
 updateTimeScale();
+updateMovementSpeed();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#03060b");
@@ -138,6 +165,17 @@ window.addEventListener("keydown", (event) => {
   }
   if (event.code === "KeyP") {
     togglePause();
+    updateMovementSpeed();
+    return;
+  }
+  if (event.code === "Comma") {
+    event.preventDefault();
+    changeMovementSpeed(-1);
+    return;
+  }
+  if (event.code === "Period") {
+    event.preventDefault();
+    changeMovementSpeed(1);
     return;
   }
 
@@ -192,6 +230,8 @@ document.querySelector<HTMLButtonElement>("#clear-particles")!.addEventListener(
 });
 document.querySelector<HTMLButtonElement>("#time-slower")!.addEventListener("click", () => changeTimeScale(-1));
 document.querySelector<HTMLButtonElement>("#time-faster")!.addEventListener("click", () => changeTimeScale(1));
+document.querySelector<HTMLButtonElement>("#move-slower")!.addEventListener("click", () => changeMovementSpeed(-1));
+document.querySelector<HTMLButtonElement>("#move-faster")!.addEventListener("click", () => changeMovementSpeed(1));
 
 function resize(): void {
   const width = viewport.clientWidth;
@@ -225,7 +265,7 @@ function frame(time: number): void {
   if (keys.has("shift")) movement.y -= 1;
 
   if (movement.lengthSq() > 0) {
-    movement.normalize().multiplyScalar(12 * deltaTime);
+    movement.normalize().multiplyScalar(movementSpeed * deltaTime * (paused ? 0 : timeScale));
     camera.position.add(movement);
   }
 
