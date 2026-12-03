@@ -39,3 +39,7 @@ This is an organizational/query structure, not a shortcut for the current electr
 ## Automated testing
 
 Automated tests live in `testing/`, separate from simulation source code. They run through GitHub Actions whenever a commit is pushed to `main`. The workflow runs `npm test` first, then builds the site; deployment only runs if the build job succeeds. No local terminal is required to get this automated check when changes are pushed to GitHub.
+
+## Project documentation
+
+The design reference is in [docs/](docs/README.md). Start with the [foundational principles](docs/principles.md) and [architecture](docs/architecture.md). The documentation distinguishes intended design from current implementation and records known limitations.
