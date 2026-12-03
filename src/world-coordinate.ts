@@ -4,7 +4,7 @@
  * Each axis is stored as an arbitrary-size integer count of sub-milliscale cells
  * plus a sub-cell offset. The cell index can grow beyond Number.MAX_SAFE_INTEGER
  * without losing low-order position information. The offset is normalized to
- * [0, CELL_SIZE), retaining roughly 1e-19 simulation-unit resolution.
+ * [-CELL_SIZE / 2, CELL_SIZE / 2), retaining roughly 1e-19 simulation-unit resolution.
  *
  * These are coordinate units, not a claim that the current toy physics is SI-calibrated.
  */
@@ -49,7 +49,7 @@ function addAxis(axis: AxisCoordinate, delta: number): AxisCoordinate {
   if (!Number.isFinite(delta)) throw new RangeError("Position changes must be finite");
   const whole = Math.trunc(delta);
   const fraction = delta - whole;
-  const subCell = Math.floor(fraction / COORDINATE_CELL_SIZE);
+  const subCell = Math.round(fraction / COORDINATE_CELL_SIZE);
   const deltaCell = BigInt(whole) * 1000n + BigInt(subCell);
   return normalizeAxis(axis.cell + deltaCell, axis.offset + fraction - subCell * COORDINATE_CELL_SIZE);
 }
