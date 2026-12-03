@@ -19,7 +19,10 @@ export class Simulation {
   // Dimensionless test-model constants. Softening keeps the point-particle
   // approximation numerically finite at very small separations; it is not
   // a claim about the true short-distance behavior of charged particles.
-  private readonly coupling = 18;
+  private readonly electricCoupling = 18;
+  // Dimensionless Newtonian-gravity strength for this experiment. This is
+  // intentionally not the physical gravitational constant in SI units.
+  private readonly gravityCoupling = 2;
   private readonly softeningLength = 0.35;
   private readonly maxStep = 1 / 240;
   private nextParticleId = 1;
@@ -91,8 +94,16 @@ export class Simulation {
         const dz = a.position.z - b.position.z;
         const distanceSquared = dx * dx + dy * dy + dz * dz + softenedSquared;
         const inverseDistanceCubed = 1 / (distanceSquared * Math.sqrt(distanceSquared));
-        const forceScale = this.coupling * a.charge * b.charge * inverseDistanceCubed;
+        // Coulomb force: like charges repel, unlike charges attract.
+        const electricScale =
+          this.electricCoupling * a.charge * b.charge * inverseDistanceCubed;
 
+        // Newtonian gravity: all positive masses attract.
+        // The same numerical softening is used to keep close encounters finite.
+        const gravityScale =
+          -this.gravityCoupling * a.mass * b.mass * inverseDistanceCubed;
+
+        const forceScale = electricScale + gravityScale;
         const forceX = forceScale * dx;
         const forceY = forceScale * dy;
         const forceZ = forceScale * dz;
