@@ -118,6 +118,7 @@ h1 {
 }
 
 footer {
+  flex-wrap: wrap;
   padding: 14px 2px 8px;
   color: #718096;
   font-size: 12px;
