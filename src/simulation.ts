@@ -3,7 +3,7 @@ import {
   worldDifference,
   worldPosition,
   type WorldPosition,
-} from "./world-coordinate";
+} from "./world-coordinate.ts";
 
 export interface Vector3 {
   x: number;
