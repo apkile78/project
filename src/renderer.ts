@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import type { ParticleSnapshot, Vector3 } from "./simulation";
+import type { ParticleSnapshot } from "./simulation";
+import { addWorldVector, worldDifference, worldPosition, type WorldPosition } from "./world-coordinate";
 
 /**
  * Three.js implementation of the observation layer.
@@ -18,7 +19,7 @@ export class RealityRenderer {
   };
   private readonly particleMeshes = new Map<number, THREE.Mesh>();
   private readonly keys = new Set<string>();
-  private readonly cameraPositionMetres = new THREE.Vector3();
+  private cameraPosition: WorldPosition = worldPosition();
   private readonly forward = new THREE.Vector3();
   private readonly right = new THREE.Vector3();
   private readonly worldUp = new THREE.Vector3(0, 1, 0);
@@ -120,12 +121,8 @@ export class RealityRenderer {
     return this.movementSpeed * this.metresPerRenderUnit;
   }
 
-  get physicalCameraPosition(): Vector3 {
-    return {
-      x: this.cameraPositionMetres.x,
-      y: this.cameraPositionMetres.y,
-      z: this.cameraPositionMetres.z,
-    };
+  get physicalCameraPosition(): WorldPosition {
+    return this.cameraPosition;
   }
 
   /** Returns a physical-space position in front of the observer. */
@@ -133,11 +130,11 @@ export class RealityRenderer {
     this.camera.getWorldDirection(this.forward);
     this.right.crossVectors(this.forward, this.worldUp).normalize();
     const offset = (this.particleMeshes.size - 0.5) * 1.8 * this.metresPerRenderUnit;
-    return {
-      x: this.cameraPositionMetres.x + this.forward.x * 16 * this.metresPerRenderUnit + this.right.x * offset,
-      y: this.cameraPositionMetres.y + this.forward.y * 16 * this.metresPerRenderUnit + this.right.y * offset,
-      z: this.cameraPositionMetres.z + this.forward.z * 16 * this.metresPerRenderUnit + this.right.z * offset,
-    };
+    return addWorldVector(this.cameraPosition, {
+      x: this.forward.x * 16 * this.metresPerRenderUnit + this.right.x * offset,
+      y: this.forward.y * 16 * this.metresPerRenderUnit + this.right.y * offset,
+      z: this.forward.z * 16 * this.metresPerRenderUnit + this.right.z * offset,
+    });
   }
 
   /** Observe a snapshot of entities; this method never mutates simulation data. */
@@ -154,11 +151,8 @@ export class RealityRenderer {
         this.scene.add(mesh);
         this.particleMeshes.set(particle.id, mesh);
       }
-      mesh.position.set(
-        (particle.position.x - this.cameraPositionMetres.x) / this.metresPerRenderUnit,
-        (particle.position.y - this.cameraPositionMetres.y) / this.metresPerRenderUnit,
-        (particle.position.z - this.cameraPositionMetres.z) / this.metresPerRenderUnit,
-      );
+      const relativePosition = worldDifference(this.cameraPosition, particle.position);
+      mesh.position.set(relativePosition.x / this.metresPerRenderUnit, relativePosition.y / this.metresPerRenderUnit, relativePosition.z / this.metresPerRenderUnit);
     }
 
     for (const [id, mesh] of this.particleMeshes) {
@@ -182,18 +176,15 @@ export class RealityRenderer {
       this.movement.normalize().multiplyScalar(
         this.physicalMovementSpeed * deltaTime * Math.max(0, timeScale),
       );
-      this.cameraPositionMetres.add(this.movement);
+      this.cameraPosition = addWorldVector(this.cameraPosition, { x: this.movement.x, y: this.movement.y, z: this.movement.z });
     }
 
     // Camera-relative conversion is strictly a rendering operation.
     for (const particle of particles) {
       const mesh = this.particleMeshes.get(particle.id);
       if (mesh) {
-        mesh.position.set(
-          (particle.position.x - this.cameraPositionMetres.x) / this.metresPerRenderUnit,
-          (particle.position.y - this.cameraPositionMetres.y) / this.metresPerRenderUnit,
-          (particle.position.z - this.cameraPositionMetres.z) / this.metresPerRenderUnit,
-        );
+        const relativePosition = worldDifference(this.cameraPosition, particle.position);
+        mesh.position.set(relativePosition.x / this.metresPerRenderUnit, relativePosition.y / this.metresPerRenderUnit, relativePosition.z / this.metresPerRenderUnit);
       }
     }
 
