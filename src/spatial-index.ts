@@ -77,19 +77,33 @@ export class SparseSpatialIndex<T> {
     const reach = (BigInt(Math.ceil(radius)) * 1000n) / this.bucketCellCount + 2n;
     const matches: T[] = [];
 
-    // Iterate occupied buckets rather than every possible bucket in the query
-    // volume. Empty space therefore has no storage or traversal cost.
-    for (const bucket of this.buckets.values()) {
-      const { x, y, z } = bucket.coordinate;
-      if (absoluteBigInt(x - center.x) > reach ||
-          absoluteBigInt(y - center.y) > reach ||
-          absoluteBigInt(z - center.z) > reach) {
-        continue;
-      }
-
+    const inspect = (bucket: { coordinate: BucketCoordinate; items: T[] } | undefined): void => {
+      if (!bucket) return;
       for (const item of bucket.items) {
         const delta = worldDifference(position, this.positionOf(item));
         if (Math.hypot(delta.x, delta.y, delta.z) <= radius) matches.push(item);
+      }
+    };
+
+    if (reach <= 16n) {
+      // Small local queries use direct sparse-map lookups: work depends on the
+      // query volume, not on the total number of occupied regions.
+      for (let x = center.x - reach; x <= center.x + reach; x++) {
+        for (let y = center.y - reach; y <= center.y + reach; y++) {
+          for (let z = center.z - reach; z <= center.z + reach; z++) {
+            inspect(this.buckets.get(this.key({ x, y, z })));
+          }
+        }
+      }
+    } else {
+      // Very broad queries avoid iterating an enormous empty bucket volume.
+      for (const bucket of this.buckets.values()) {
+        const { x, y, z } = bucket.coordinate;
+        if (absoluteBigInt(x - center.x) <= reach &&
+            absoluteBigInt(y - center.y) <= reach &&
+            absoluteBigInt(z - center.z) <= reach) {
+          inspect(bucket);
+        }
       }
     }
 
