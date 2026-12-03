@@ -29,26 +29,19 @@ export type WorldVector = Readonly<{
 
 function normalizeAxis(cell: bigint, offset: number): AxisCoordinate {
   if (!Number.isFinite(offset)) throw new RangeError("Coordinate offset must be finite");
-  const carry = Math.floor(offset / COORDINATE_CELL_SIZE);
+  // Center the residual around zero. This avoids subtracting nearly equal
+  // cell-sized values for tiny negative movements across the origin.
+  const halfCell = COORDINATE_CELL_SIZE / 2;
+  const carry = Math.floor((offset + halfCell) / COORDINATE_CELL_SIZE);
   const normalizedOffset = offset - carry * COORDINATE_CELL_SIZE;
-  let normalizedCell = cell + BigInt(carry);
-  // Correct rare floating-point rounding at the upper boundary.
-  if (normalizedOffset >= COORDINATE_CELL_SIZE) {
-    normalizedCell += 1n;
-    return { cell: normalizedCell, offset: 0 };
-  }
-  if (normalizedOffset < 0) {
-    normalizedCell -= 1n;
-    return { cell: normalizedCell, offset: normalizedOffset + COORDINATE_CELL_SIZE };
-  }
-  return { cell: normalizedCell, offset: normalizedOffset };
+  return { cell: cell + BigInt(carry), offset: normalizedOffset };
 }
 
 function axisFromNumber(value: number): AxisCoordinate {
   if (!Number.isFinite(value)) throw new RangeError("Position components must be finite");
   const whole = Math.trunc(value);
   const fraction = value - whole;
-  const subCell = Math.floor(fraction / COORDINATE_CELL_SIZE);
+  const subCell = Math.round(fraction / COORDINATE_CELL_SIZE);
   return normalizeAxis(BigInt(whole) * 1000n + BigInt(subCell), fraction - subCell * COORDINATE_CELL_SIZE);
 }
 
