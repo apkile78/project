@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { addWorldVector, worldPosition } from "../src/world-coordinate.ts";
 import { Simulation } from "../src/simulation.ts";
 
-import { Simulation } from "../src/simulation.ts";
-
 test("particles interact across an enormous shared world-coordinate origin", () => {
   const simulation = new Simulation();
   const distantOrigin = worldPosition(1e20, -1e20, 1e20);
