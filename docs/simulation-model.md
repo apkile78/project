@@ -42,3 +42,17 @@ Prefer an exact, understandable baseline before introducing approximations for p
 Potential layers include particle and field models, nuclear structure, atoms, chemistry, materials, complex chemistry, and eventually living systems and ecosystems. These layers should be introduced only when their models are sufficiently specified and their interfaces to lower-level models are clear.
 
 The existence of a higher-level layer must not guarantee that a particular object or outcome forms.
+
+## Current model's testable pair invariants
+
+For the current equal-mass setup, the pair coefficient used by the solver is
+
+`C = 18 q_i q_j - 2 m_i m_j`
+
+and the softened pair potential corresponding to its force direction is
+
+`U(r) = C / sqrt(r² + 0.35²)`.
+
+The solver's pair force is the negative gradient of this potential. The automated tests check the resulting like-charge repulsion and unlike-charge attraction for the current constants, plus momentum balance for an isolated equal-mass pair and bounded total-energy drift in a ten-time-unit run.
+
+These are consistency checks for this particular softened, dimensionless model—not evidence that it accurately describes real charged particles. The energy test evaluates kinetic energy plus the pair potential above. Its tolerance is numerical and should be revisited if the integrator, constants, units, or force law change.
