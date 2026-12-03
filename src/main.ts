@@ -174,7 +174,7 @@ function frame(time: number): void {
   previousTime = time;
 
   simulation.update(deltaTime, paused ? 0 : timeScale);
-  view.render(simulation.particles, deltaTime, paused ? 0 : timeScale);
+  view.render(simulation.getSnapshot(), deltaTime, paused ? 0 : timeScale);
 
   timeLabel.textContent = `Model time: ${simulation.elapsedTime.toFixed(1)}`;
   updateObserverReadouts();
