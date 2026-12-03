@@ -53,18 +53,8 @@ viewport.appendChild(renderer.domElement);
 
 const particleGeometry = new THREE.SphereGeometry(0.42, 24, 16);
 const particleMaterials = {
-  positive: new THREE.MeshStandardMaterial({
-    color: "#ffb45e",
-    emissive: "#8a3c12",
-    emissiveIntensity: 0.7,
-    roughness: 0.35,
-  }),
-  negative: new THREE.MeshStandardMaterial({
-    color: "#69bdff",
-    emissive: "#123f85",
-    emissiveIntensity: 0.7,
-    roughness: 0.35,
-  }),
+  positive: new THREE.MeshBasicMaterial({ color: "#ffb45e", toneMapped: false }),
+  negative: new THREE.MeshBasicMaterial({ color: "#69bdff", toneMapped: false }),
 };
 const particleMeshes = new Map<number, THREE.Mesh>();
 
