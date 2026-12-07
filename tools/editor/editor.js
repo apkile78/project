@@ -194,6 +194,9 @@
       state.documents.clear();
       state.openPaths = [];
       state.activePath = null;
+      els.run.disabled = true;
+      els.preview.replaceChildren();
+      els.previewStatus.textContent = "Open an HTML file to preview.";
       await collectDirectory(root);
       els.project.textContent = root.name;
       els.folderStatus.textContent = state.files.size + " files found · local folder";
@@ -284,6 +287,8 @@
         editor.setValue("");
         editor.setOption("readOnly", true);
         showWelcome();
+        els.run.disabled = true;
+        els.previewStatus.textContent = "Open an HTML file to preview.";
         renderTree();
         setDirty();
       }
@@ -366,14 +371,13 @@
 
   els.fallback.addEventListener("change", async () => {
     if (!els.fallback.files.length) return;
-    if (!confirmDiscardAll()) {
-      els.fallback.value = "";
-      return;
-    }
     state.files.clear();
     state.documents.clear();
     state.openPaths = [];
     state.activePath = null;
+    els.run.disabled = true;
+    els.preview.replaceChildren();
+    els.previewStatus.textContent = "Open an HTML file to preview.";
     for (const file of els.fallback.files) {
       const path = file.webkitRelativePath.split("/").slice(1).join("/");
       state.files.set(path, {getFile: async () => file});
