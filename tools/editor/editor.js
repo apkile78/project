@@ -17,15 +17,9 @@
     els.save.disabled = !state.activeHandle || !value;
     els.saveStatus.textContent = value ? "Unsaved changes" : "All changes saved";
   }
-  function confirmDiscard() {
-    return !state.dirty || window.confirm("You have unsaved changes. Discard them?");
-  }
-  function showEditor() {
-    els.welcome.hidden = true; els.codeArea.hidden = false;
-  }
-  function showWelcome() {
-    els.welcome.hidden = false; els.codeArea.hidden = true;
-  }
+  function confirmDiscard() { return !state.dirty || window.confirm("You have unsaved changes. Discard them?"); }
+  function showEditor() { els.welcome.hidden = true; els.codeArea.hidden = false; }
+  function showWelcome() { els.welcome.hidden = false; els.codeArea.hidden = true; }
   function fileType(path) {
     const ext = path.split(".").pop().toLowerCase();
     const map = {html:"HTML",htm:"HTML",js:"JavaScript",mjs:"JavaScript",ts:"TypeScript",css:"CSS",json:"JSON",md:"Markdown",txt:"Text",xml:"XML",svg:"SVG",yaml:"YAML",yml:"YAML",py:"Python",rs:"Rust",glsl:"Shader"};
@@ -40,7 +34,7 @@
     for (const path of paths) {
       const row = document.createElement("button"); row.className = "tree-row" + (path===state.activePath ? " active" : "");
       row.style.paddingLeft = (8 + (path.split("/").length-1)*13) + "px";
-      const icon = document.createElement("span"); icon.className="tree-icon"; icon.textContent = path.endsWith(".html") || path.endsWith(".htm") ? "◇" : "·";
+      const icon = document.createElement("span"); icon.className="tree-icon"; icon.textContent = /\.html?$/i.test(path) ? "◇" : "·";
       const name = document.createElement("span"); name.className="tree-name"; name.textContent=path.split("/").pop(); name.title=path;
       row.append(icon,name); row.addEventListener("click",()=>openFile(path)); els.tree.append(row);
     }
@@ -57,7 +51,7 @@
     if (!("showDirectoryPicker" in window)) { els.fallback.click(); return; }
     try {
       const root = await window.showDirectoryPicker({mode:"readwrite"});
-      state.root=root; state.files.clear(); state.activePath=null; state.activeHandle=null;
+      state.root=root; state.files.clear(); state.activePath=null; state.activeHandle=null; state.fallbackFiles=null;
       await collectDirectory(root);
       els.project.textContent=root.name; els.folderStatus.textContent=state.files.size+" files found · local folder";
       els.refresh.disabled=false; renderTree(); showWelcome(); setDirty(false);
@@ -71,11 +65,11 @@
       const handle=state.files.get(path);
       const file=await handle.getFile();
       const text=await file.text();
-      state.activePath=path; state.activeHandle=handle; state.originalText=text;
+      state.activePath=path; state.activeHandle=state.root ? handle : null; state.originalText=text;
       els.editor.value=text; els.editor.disabled=false; els.tab.textContent=path;
       els.fileMeta.textContent=fileType(path)+" · "+file.size.toLocaleString()+" bytes";
       els.run.disabled=!(/\.html?$/i.test(path));
-      els.previewStatus.textContent=/\.html?$/i.test(path) ? "HTML-only preview · linked local assets are not mounted" : "Select an HTML file to preview.";
+      els.previewStatus.textContent=/\.html?$/i.test(path) ? "Ready to preview this HTML entry point." : "Select an HTML file to preview.";
       showEditor(); setDirty(false); renderTree(); updateCursor();
     } catch(error) { alert("Could not read file: "+error.message); }
   }
@@ -96,14 +90,27 @@
       if (previous && !state.files.has(previous)) { state.activePath=null; state.activeHandle=null; els.editor.value=""; showWelcome(); setDirty(false); }
     } catch(error) { alert("Could not refresh folder: "+error.message); }
   }
-  function runPreview() {
+  async function runPreview() {
     if (!state.activePath || !/\.html?$/i.test(state.activePath)) return;
-    const doc=els.editor.value;
-    const frame=document.createElement("iframe");
-    frame.title="HTML preview"; frame.setAttribute("sandbox","allow-scripts");
-    frame.srcdoc=doc;
-    els.preview.replaceChildren(frame);
-    els.previewStatus.textContent="Preview updated from editor contents. Relative project assets and module imports are not available yet.";
+    if (!window.ProjectPreview) { alert("The preview runtime did not load. Refresh the editor and try again."); return; }
+    els.run.disabled=true; els.run.textContent="Building…";
+    els.previewStatus.textContent="Preparing local files for preview…";
+    try {
+      const result=await window.ProjectPreview.buildPreview(state.files,state.activePath,els.editor.value);
+      const frame=document.createElement("iframe");
+      frame.title="Local project preview";
+      frame.setAttribute("sandbox","allow-scripts");
+      frame.srcdoc=result.html;
+      els.preview.replaceChildren(frame);
+      const notes=result.warnings.length ? " · " + result.warnings.join(" ") : "";
+      els.previewStatus.textContent=result.resourceCount+" local resources loaded · "+(result.totalBytes/1024).toFixed(1)+" KB prepared"+notes;
+    } catch(error) {
+      els.previewStatus.textContent="Preview failed: "+error.message;
+      const message=document.createElement("div"); message.className="empty-state";
+      const strong=document.createElement("strong"); strong.textContent="Could not build preview";
+      const detail=document.createElement("p"); detail.textContent=error.message;
+      message.append(strong,detail); els.preview.replaceChildren(message);
+    } finally { els.run.disabled=false; els.run.textContent="Run HTML"; }
   }
   function updateCursor() {
     const before=els.editor.value.slice(0,els.editor.selectionStart);
@@ -125,12 +132,13 @@
   els.fallback.addEventListener("change",async()=>{
     if (!els.fallback.files.length) return;
     state.files.clear(); state.fallbackFiles=new Map();
-    for (const file of els.fallback.files) { const path=file.webkitRelativePath.split("/").slice(1).join("/"); state.files.set(path,null); state.fallbackFiles.set(path,file); }
+    for (const file of els.fallback.files) {
+      const path=file.webkitRelativePath.split("/").slice(1).join("/");
+      state.files.set(path,{getFile:async()=>file}); state.fallbackFiles.set(path,file);
+    }
     state.root=null; state.activeHandle=null; state.activePath=null;
     els.project.textContent=els.fallback.files[0].webkitRelativePath.split("/")[0]+" (read-only fallback)";
     els.folderStatus.textContent=state.files.size+" files · upload fallback (read-only)";
     els.refresh.disabled=true; renderTree(); showWelcome(); setDirty(false);
-    // File input fallback is intentionally read-only: browsers do not grant write access to selected files.
-    for (const [path,file] of state.fallbackFiles) state.files.set(path,{getFile:async()=>file});
   });
 })();
