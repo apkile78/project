@@ -11,7 +11,7 @@ A browser-native, local-first editor for this repository.
 - Syntax-aware editing with line numbers, indentation, bracket matching, and automatic bracket pairing.
 - Find and replace using Ctrl/⌘+F and Ctrl/⌘+H.
 - Save the active file using the Save button or Ctrl/⌘+S.
-- Preview an HTML entry point with local CSS, images, fonts, media, and classic JavaScript assets bundled into the sandboxed preview.
+- Run an HTML entry point as a local project in an isolated preview.\n- Navigate between local HTML pages using relative links.\n- Display JavaScript runtime errors and unhandled promise rejections in the preview status.\n- Bundle local CSS, images, fonts, media, and classic JavaScript assets into the preview.
 - Read-only directory-upload fallback when the native folder picker is unavailable.
 
 ## Editor language support
@@ -28,11 +28,11 @@ The current editor has no package manager or bundling step, and it needs to run 
 
 The preview builder reads referenced local resources from the selected folder and converts them to data URLs or inline styles/scripts. It runs the resulting document in a sandboxed iframe. The editor itself does not upload the project.
 
-This is a static preview, not a local web server. Current limitations:
+This is a browser-based project runner built on the isolated preview, not a local web server. It supports basic navigation between local HTML pages. Current limitations:
 
 - JavaScript ES modules and module-style imports are skipped and reported.
 - Relative \`fetch()\`, XMLHttpRequest, workers, and runtime file requests are not mounted.
-- Local navigation between HTML pages is not yet implemented.
+- Navigation is limited to relative links targeting local HTML pages. Directory links resolve to `index.html`; query strings and fragment identifiers are not yet restored after navigation.
 - Package managers, build tools, server-side code, backend services, and WebSocket servers are not supported.
 - Very large files and projects are limited to protect browser memory; individual resources above 12 MiB and total prepared resources above 40 MiB are skipped.
 - The preview is sandboxed and does not receive the editor's filesystem permission. It cannot write project files.
@@ -46,7 +46,7 @@ The editor reads files only after the user selects a folder. It writes only when
 ## Next steps
 
 1. Improve project-wide navigation and file operations.
-2. Design module-aware preview and multi-page navigation.
+2. Add a proper module-aware runtime and relative resource loading.
 3. Add an in-browser test runner with visible results.
 4. Add explicit GitHub import/export or synchronization as a separate operation.
 5. Revisit CodeMirror 6 when a local bundling workflow exists.
