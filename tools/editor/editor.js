@@ -389,7 +389,7 @@
     }
   });
 
-    function updateCursor() {
+  function updateCursor() {
     const cursor = editor.getCursor();
     els.cursor.textContent = "Line " + (cursor.line + 1) + ", Column " + (cursor.ch + 1);
   }
