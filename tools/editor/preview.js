@@ -156,6 +156,10 @@
     for (const style of document.querySelectorAll("style")) {
       style.textContent = await rewriteCss(style.textContent, entryPath);
     }
+    for (const script of [...document.querySelectorAll('script[type="module"]')]) {
+      warnings.add("JavaScript module scripts are not supported by this preview yet.");
+      script.remove();
+    }
     for (const script of [...document.querySelectorAll("script[src]")]) {
       const ref = script.getAttribute("src");
       const path = resolvePath(ref, entryPath);
