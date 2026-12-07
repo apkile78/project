@@ -2,7 +2,8 @@
 
 A browser-native, local-first editor for this repository.
 
-## v0.3 capabilities
+## v0.3 capabilities 
+## 
 
 - Open a local project folder using the browser File System Access API.
 - Browse files and subfolders.
