@@ -187,7 +187,39 @@
     for (const node of document.querySelectorAll("[style]")) {
       node.setAttribute("style", await rewriteCss(node.getAttribute("style"), entryPath));
     }
-    const doctype = "<!doctype html>\n";
+    const runtime = `(function(){
+      "use strict";
+      const entry = ${JSON.stringify(entryPath)};
+      function report(type, detail) {
+        try { parent.postMessage({ channel: "project-editor-preview", type, detail, entry }, "*"); } catch (_) {}
+      }
+      window.addEventListener("error", function(event) {
+        report("error", (event.message || "Script error") + (event.filename ? " (" + event.filename.split("/").pop() + ")" : ""));
+      });
+      window.addEventListener("unhandledrejection", function(event) {
+        const reason = event.reason;
+        report("error", "Unhandled promise rejection: " + (reason && reason.message ? reason.message : String(reason)));
+      });
+      document.addEventListener("click", function(event) {
+        const anchor = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+        if (!anchor || anchor.hasAttribute("download") || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const raw = anchor.getAttribute("href");
+        if (!raw || raw.charAt(0) === "#" || /^(?:[a-z][a-z0-9+.-]*:|\\/\\/)/i.test(raw)) return;
+        let url;
+        try { url = new URL(raw, "https://project.local/" + entry); } catch (_) { return; }
+        if (url.origin !== "https://project.local") return;
+        if (!/\\.html?$/i.test(url.pathname) && !url.pathname.endsWith("/")) return;
+        let path;
+        try { path = decodeURIComponent(url.pathname).replace(/^\\/+/, ""); } catch (_) { return; }
+        if (!path || url.pathname.endsWith("/")) path += "index.html";
+        event.preventDefault();
+        report("navigate", { path, search: url.search, hash: url.hash });
+      }, true);
+    })();`;
+    const runtimeScript = document.createElement("script");
+    runtimeScript.textContent = runtime;
+    (document.body || document.documentElement).append(runtimeScript);
+    const doctype = "<!doctype html>\\n";
     return {
       html: doctype + document.documentElement.outerHTML,
       warnings: [...warnings],
