@@ -1,31 +1,38 @@
 # Local Development Editor
 
-A browser-native, local-first editor for this repository. Open `index.html` in a compatible browser or serve this folder from a static host.
+A browser-native, local-first editor for this repository.
 
-## v0.1 capabilities
+## v0.2 capabilities
 
 - Open a local project folder using the browser File System Access API.
 - Browse files and subfolders.
-- Read and edit text files.
-- Save changes to selected local files with explicit folder permission.
-- Preview the current contents of a standalone HTML file in a sandboxed iframe.
+- Read and edit text files; save changes to selected local files.
+- Preview an HTML entry point with local CSS, images, fonts, media, and classic JavaScript assets bundled into the sandboxed preview.
 - Use Ctrl/⌘+S to save and Tab to insert indentation.
+- Read-only directory-upload fallback when the native folder picker is unavailable.
 
-## Important limitations
+## Preview behavior and limits
 
-- The native folder picker requires a supported browser and a secure context (for example, HTTPS or localhost). It may be unavailable in embedded previews.
-- If the folder picker is unavailable, a directory-upload fallback can browse and read selected files, but cannot save changes back to them.
-- Folder handles and open-file state are held in memory; reopening the editor requires selecting the folder again.
-- The first preview runs only the selected HTML document. Relative project assets, local module imports, development servers, and full multi-file applications are not mounted yet.
-- The editor currently uses a native text area: no syntax highlighting, language services, terminal, Git client, or automated test runner yet.
+The preview builder reads referenced local resources from the selected folder and converts them to data URLs or inline styles/scripts. It runs the resulting document in a sandboxed iframe. The editor itself does not upload the project.
 
-## Privacy and permissions
+This is a static preview, not a local web server. Current limitations:
 
-Files are read only after the user selects a folder. Saving writes only to the selected file handle. The editor does not upload project contents or synchronize with GitHub. Browser permission and support rules still apply.
+- JavaScript ES modules and module-style imports are skipped and reported.
+- Relative `fetch()`, XMLHttpRequest, workers, and runtime file requests are not mounted.
+- Local navigation between HTML pages is not yet implemented.
+- Package managers, build tools, server-side code, backend services, and WebSocket servers are not supported.
+- Very large files and projects are limited to protect browser memory; individual resources above 12 MiB and total prepared resources above 40 MiB are skipped.
+- The preview is sandboxed and does not receive the editor's filesystem permission. It cannot write project files.
+- The browser folder picker requires a supported browser and secure context (such as HTTPS). The upload fallback is read-only.
+- Folder handles and editor state are held in memory and must be reopened after a reload.
+
+## Privacy and safety
+
+The editor reads files only after the user selects a folder. It writes only when the user explicitly saves. Preview code runs in a sandboxed iframe without same-origin permission. The editor does not synchronize with GitHub or send project contents to a server.
 
 ## Next steps
 
-1. Add a proper lightweight code editor with syntax highlighting.
-2. Design a local project preview/runtime that resolves relative files safely.
-3. Add an in-browser test runner and visible test output.
+1. Add a lightweight syntax-aware editor.
+2. Design module-aware preview and multi-page navigation.
+3. Add an in-browser test runner with visible results.
 4. Add explicit GitHub import/export or synchronization as a separate operation.
