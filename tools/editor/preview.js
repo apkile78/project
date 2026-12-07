@@ -218,7 +218,7 @@
     })();`;
     const runtimeScript = document.createElement("script");
     runtimeScript.textContent = runtime;
-    (document.body || document.documentElement).append(runtimeScript);
+    (document.head || document.documentElement).prepend(runtimeScript);
     const doctype = "<!doctype html>\\n";
     return {
       html: doctype + document.documentElement.outerHTML,
