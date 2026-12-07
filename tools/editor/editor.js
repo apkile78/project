@@ -7,7 +7,10 @@
     files: new Map(),
     documents: new Map(),
     openPaths: [],
-    activePath: null
+    activePath: null,
+    previewFiles: null,
+    previewFrame: null,
+    previewEntry: null
   };
   const els = {
     open: $("open-folder"), welcomeOpen: $("welcome-open"), save: $("save-file"),
@@ -314,49 +317,79 @@
   }
 
   async function runPreview() {
-    if (!state.activePath || !/\.html?$/i.test(state.activePath)) return;
+    if (!state.activePath || !/\\.html?$/i.test(state.activePath)) return;
     if (!window.ProjectPreview) {
       alert("The preview runtime did not load. Refresh the editor and try again.");
       return;
     }
     syncActiveDocument();
-    const previewFiles = new Map(state.files);
+    state.previewFiles = new Map(state.files);
     for (const [path, doc] of state.documents) {
       const name = path.split("/").pop();
-      previewFiles.set(path, {
-        getFile: async () => new File([doc.text], name, {type: doc.type || "text/plain"})
-      });
+      state.previewFiles.set(path, { getFile: async () => new File([doc.text], name, {type: doc.type || "text/plain"}) });
     }
     els.run.disabled = true;
-    els.run.textContent = "Building…";
-    els.previewStatus.textContent = "Preparing local files for preview…";
+    els.run.textContent = "Starting…";
+    els.previewStatus.textContent = "Starting local project…";
     try {
-      const result = await window.ProjectPreview.buildPreview(previewFiles, state.activePath, editor.getValue());
+      await renderPreviewPage(state.activePath);
+    } finally {
+      els.run.disabled = false;
+      els.run.textContent = "Run Project";
+    }
+  }
+
+  async function renderPreviewPage(path) {
+    if (!state.previewFiles || !state.previewFiles.has(path)) {
+      els.previewStatus.textContent = "Local page not found: " + path;
+      return;
+    }
+    try {
+      const file = await state.previewFiles.get(path).getFile();
+      const doc = state.documents.get(path);
+      const text = doc ? doc.text : await file.text();
+      const result = await window.ProjectPreview.buildPreview(state.previewFiles, path, text);
       const frame = document.createElement("iframe");
       frame.title = "Local project preview";
       frame.setAttribute("sandbox", "allow-scripts");
       frame.srcdoc = result.html;
+      state.previewFrame = frame;
+      state.previewEntry = path;
       els.preview.replaceChildren(frame);
       const notes = result.warnings.length ? " · " + result.warnings.join(" ") : "";
-      els.previewStatus.textContent = result.resourceCount + " local resources loaded · " +
+      els.previewStatus.textContent = path + " · " + result.resourceCount + " local resources · " +
         (result.totalBytes / 1024).toFixed(1) + " KB prepared" + notes;
     } catch (error) {
+      state.previewFrame = null;
       els.previewStatus.textContent = "Preview failed: " + error.message;
-      const message = document.createElement("div");
-      message.className = "empty-state";
-      const strong = document.createElement("strong");
-      strong.textContent = "Could not build preview";
-      const detail = document.createElement("p");
-      detail.textContent = error.message;
-      message.append(strong, detail);
-      els.preview.replaceChildren(message);
-    } finally {
-      els.run.disabled = false;
-      els.run.textContent = "Run HTML";
     }
   }
 
-  function updateCursor() {
+  function resolvePreviewPath(path) {
+    let decoded;
+    try { decoded = decodeURIComponent(path); } catch (_) { return null; }
+    const parts = [];
+    for (const part of decoded.split("/")) {
+      if (!part || part === ".") continue;
+      if (part === "..") { if (!parts.length) return null; parts.pop(); }
+      else parts.push(part);
+    }
+    return parts.join("/");
+  }
+
+  window.addEventListener("message", (event) => {
+    if (!state.previewFrame || event.source !== state.previewFrame.contentWindow) return;
+    const data = event.data;
+    if (!data || data.channel !== "project-editor-preview") return;
+    if (data.type === "navigate" && data.detail && typeof data.detail.path === "string") {
+      const path = resolvePreviewPath(data.detail.path);
+      if (path) renderPreviewPage(path);
+    } else if (data.type === "error") {
+      els.previewStatus.textContent = "Runtime error in " + (data.entry || "preview") + ": " + String(data.detail || "Unknown error");
+    }
+  });
+
+    function updateCursor() {
     const cursor = editor.getCursor();
     els.cursor.textContent = "Line " + (cursor.line + 1) + ", Column " + (cursor.ch + 1);
   }
