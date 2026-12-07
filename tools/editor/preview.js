@@ -28,9 +28,9 @@
     for(const node of doc.querySelectorAll("[style]"))node.setAttribute("style",await rewriteCss(node.getAttribute("style"),entryPath));
 
     const payload=JSON.stringify({sources:moduleSources,bases:moduleBases,entries:moduleEntries}).replace(/</g,"\\u003c");
-    const runtime = \`(function(){
+    const runtime = `(function(){
       "use strict";
-      const entry=\${JSON.stringify(entryPath)}, payload=\${payload}, urls=new Map();
+      const entry=${JSON.stringify(entryPath)}, payload=${payload}, urls=new Map();
       function report(type,detail){try{parent.postMessage({channel:"project-editor-preview",type,detail,entry},"*");}catch(_){}}
       window.addEventListener("error",e=>report("error",(e.message||"Script error")+(e.filename?" ("+e.filename.split("/").pop()+")":"")));
       window.addEventListener("unhandledrejection",e=>{const r=e.reason;report("error","Unhandled promise rejection: "+(r&&r.message?r.message:String(r)));});
@@ -41,7 +41,7 @@
       async function start(){try{for(const path of payload.entries){const url=await makeUrl(path,[]),script=document.createElement("script");script.type="module";script.src=url;document.head.appendChild(script);}}catch(error){report("error","Module loader: "+error.message);}}
       window.addEventListener("pagehide",()=>{for(const url of urls.values())URL.revokeObjectURL(url);});
       if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
-    })();\`;
+    })();`;
     const runtimeScript=doc.createElement("script");runtimeScript.textContent=runtime;(doc.head||doc.documentElement).prepend(runtimeScript);
     return {html:"<!doctype html>\\n"+doc.documentElement.outerHTML,warnings:[...warnings],resourceCount,totalBytes};
   }
