@@ -6,7 +6,7 @@ The simulation is the primary product. Survival and exploration are ways to expe
 
 ## Core direction
 
-- Simulate an interconnected world whose processes continue independently of the player.
+- Simulate an interconnected world whose processes continue independently of the player
 - Build from foundational physical processes toward matter, chemistry, environments, biology, evolution, intelligence, and civilization.
 - Treat simulation state as authoritative. Rendering is an optional observer, never the source of truth.
 - Make simulation time independent of real-world time and rendering frame rate.
