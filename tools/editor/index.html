@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151f">
+  <title>Project Editor</title>
+  <link rel="stylesheet" href="./editor.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="Project Editor home"><span class="brand-mark">P</span><span>Project Editor</span></a>
+    <div class="project-label" id="project-label">No project open</div>
+    <div class="top-actions">
+      <button class="button secondary" id="open-folder">Open folder</button>
+      <button class="button primary" id="save-file" disabled>Save</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="panel-heading"><span>EXPLORER</span><button class="icon-button" id="refresh-files" title="Refresh file list" disabled>↻</button></div>
+      <div id="file-tree" class="file-tree">
+        <div class="empty-state"><div class="empty-icon">⌁</div><strong>No folder opened</strong><p>Open a local project folder to browse and edit its files.</p></div>
+      </div>
+      <div class="sidebar-footer" id="folder-status">Local files stay on this device.</div>
+    </aside>
+
+    <section class="editor-pane">
+      <div class="tabbar"><div class="file-tab" id="active-tab">Welcome</div><span class="dirty-indicator" id="dirty-indicator" hidden>Unsaved changes</span></div>
+      <div class="welcome" id="welcome">
+        <div class="welcome-mark">P</div>
+        <h1>Your workspace</h1>
+        <p>Open a folder to start working with a local project.</p>
+        <button class="button primary" id="welcome-open">Open project folder</button>
+        <div class="welcome-notes"><span>LOCAL-FIRST</span><span>NO ACCOUNT SYNC</span><span>BROWSER-NATIVE</span></div>
+      </div>
+      <div class="code-area" id="code-area" hidden>
+        <div class="editor-toolbar"><span id="file-meta">Plain text</span><span id="cursor-meta">Line 1, Column 1</span></div>
+        <textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code editor" disabled></textarea>
+        <div class="editor-status"><span id="save-status">Open a file to begin</span><span>Ctrl / ⌘ + S to save</span></div>
+      </div>
+    </section>
+
+    <aside class="preview-pane">
+      <div class="panel-heading"><span>PREVIEW</span><button class="button small secondary" id="run-preview" disabled>Run HTML</button></div>
+      <div class="preview-content" id="preview-content">
+        <div class="empty-state"><div class="empty-icon">▷</div><strong>Nothing to preview</strong><p>Open an HTML file and run the preview. This first version previews the selected HTML document only.</p></div>
+      </div>
+      <div class="preview-footer" id="preview-status">Preview is isolated from your local project files.</div>
+    </aside>
+  </main>
+
+  <input id="fallback-folder" type="file" webkitdirectory multiple hidden>
+  <script src="./editor.js"></script>
+</body>
+</html>
